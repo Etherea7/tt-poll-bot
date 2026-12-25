@@ -148,5 +148,43 @@
         "claimId": "45589386878-1"
       }
     }
+  },
+  "2027-01": {
+    "test": {
+      "fridays": {
+        "status": "claimed",
+        "claimId": "51749028747-1"
+      },
+      "saturdays": {
+        "status": "claimed",
+        "claimId": "51749028747-1"
+      },
+      "sundays": {
+        "status": "claimed",
+        "claimId": "51749028747-1"
+      },
+      "holidays": {
+        "status": "claimed",
+        "claimId": "51749028747-1"
+      }
+    },
+    "main": {
+      "fridays": {
+        "status": "claimed",
+        "claimId": "51749028747-1"
+      },
+      "saturdays": {
+        "status": "claimed",
+        "claimId": "51749028747-1"
+      },
+      "sundays": {
+        "status": "claimed",
+        "claimId": "51749028747-1"
+      },
+      "holidays": {
+        "status": "claimed",
+        "claimId": "51749028747-1"
+      }
+    }
   }
 }
