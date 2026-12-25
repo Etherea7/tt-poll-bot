@@ -152,37 +152,37 @@
   "2027-01": {
     "test": {
       "fridays": {
-        "status": "claimed",
+        "status": "delivered",
         "claimId": "51749028747-1"
       },
       "saturdays": {
-        "status": "claimed",
+        "status": "delivered",
         "claimId": "51749028747-1"
       },
       "sundays": {
-        "status": "claimed",
+        "status": "delivered",
         "claimId": "51749028747-1"
       },
       "holidays": {
-        "status": "claimed",
+        "status": "delivered",
         "claimId": "51749028747-1"
       }
     },
     "main": {
       "fridays": {
-        "status": "claimed",
+        "status": "delivered",
         "claimId": "51749028747-1"
       },
       "saturdays": {
-        "status": "claimed",
+        "status": "delivered",
         "claimId": "51749028747-1"
       },
       "sundays": {
-        "status": "claimed",
+        "status": "delivered",
         "claimId": "51749028747-1"
       },
       "holidays": {
-        "status": "claimed",
+        "status": "delivered",
         "claimId": "51749028747-1"
       }
     }
