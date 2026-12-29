@@ -287,3 +287,26 @@ test('no source file derives a chat id from a Telegram response', () => {
     assert.ok(!/\.chat\??\.\s*id/.test(source), `${file} appears to read a chat id from Telegram`);
   }
 });
+
+const JANUARY: HolidayRow[] = [{ date: '2027-01-01', name: 'New Year’s Day' }];
+const previewJanuary = (snapshot: readonly HolidayRow[], args: readonly string[]) =>
+  run(parseConfig(env(), ['--offline', '--month', '2027-01', ...args]), {
+    ...deps(spyFetch().fetchImpl, tempPath()),
+    snapshot,
+  });
+
+// 004 AC6 (R5): narrowing a run must not change what the selected poll offers.
+test('a narrowed run still leaves a holiday out of the Friday poll', async () => {
+  const outcome = await previewJanuary(JANUARY, ['--only', 'fridays']);
+  assert.equal(outcome.exitCode, 0);
+  assert.ok(outcome.lines.includes('  - 8 Jan'));
+  assert.ok(!outcome.lines.includes('  - 1 Jan'));
+});
+
+// 004 AC5 (R4): without coverage no date can be moved, so none may be lost.
+test('an uncovered year keeps every date in its weekday poll', async () => {
+  const outcome = await previewJanuary(SNAPSHOT, []);
+  assert.equal(outcome.exitCode, 1);
+  assert.ok(outcome.lines.includes('  - 1 Jan'));
+  assert.doesNotMatch(outcome.lines.join('\n'), /\[(poll|message): holidays\]/);
+});

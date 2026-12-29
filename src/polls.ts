@@ -96,14 +96,15 @@ export function buildPolls(input: {
   const { target, holidayDates, slots = DEFAULT_SLOTS } = input;
   const { year, month } = target;
 
-  const fridays = fridaysIn(year, month);
-  const saturdays = saturdaysIn(year, month);
-  const sundays = sundaysIn(year, month);
+  // 004 R1, R2: a holiday is offered only in the holiday poll, whatever weekday
+  // it falls on, so no date appears in two polls. An uncovered year supplies no
+  // holiday dates, which leaves every weekday date in place.
+  const holidays = [...holidayDates].sort();
+  const isOrdinaryDay = (date: string) => !holidays.includes(date);
 
-  // R7: a date already offered as a Friday, Saturday or Sunday is not asked
-  // again in the holiday poll, so no date appears in two polls.
-  const alreadyOffered = new Set([...fridays, ...saturdays, ...sundays]);
-  const holidays = [...holidayDates].filter((date) => !alreadyOffered.has(date)).sort();
+  const fridays = fridaysIn(year, month).filter(isOrdinaryDay);
+  const saturdays = saturdaysIn(year, month).filter(isOrdinaryDay);
+  const sundays = sundaysIn(year, month).filter(isOrdinaryDay);
 
   const polls: PollPayload[] = [
     {

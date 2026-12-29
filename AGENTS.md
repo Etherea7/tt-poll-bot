@@ -58,7 +58,10 @@ typechecker only and is configured `noEmit`; it must never produce output.
   every one of them spends an option on the shared `cmi` answer (R43). Worst
   observed case is 11 (5 Saturdays x 2 slots + `cmi`). A third Saturday slot
   reaches 13 in *any* month and is refused (R41); holidays render AM/PM (R46),
-  so six non-weekend holidays in one month would also overflow.
+  so six holidays in one month, on any weekday, would also overflow.
+- **Holidays take precedence over weekday polls** (004 R1, R2). A holiday on a
+  Friday, Saturday or Sunday is offered only in the holiday poll. The
+  no-holidays message is sent only when the month truly has none.
 - **Poll text limits:** question ≤ 300 chars, each option ≤ 100 chars.
 - **Polls are non-anonymous and multi-select** (`is_anonymous: false`,
   `allows_multiple_answers: true`).

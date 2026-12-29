@@ -49,7 +49,8 @@ test('buildPolls uses the agreed poll questions', () => {
 test('buildPolls emits four separate polls within the option ceiling', () => {
   const built = buildPolls({
     target: MAY,
-    holidayDates: ['2026-05-01', '2026-05-13', '2026-05-27'],
+    // Midweek dates: a Fri/Sat/Sun holiday would shrink the poll being measured.
+    holidayDates: ['2026-05-12', '2026-05-13', '2026-05-27'],
   });
   assert.deepEqual(kinds(built), ['fridays', 'saturdays', 'sundays', 'holidays']);
   assert.equal(poll(built, 'fridays').options.length, 6); // 5 Fridays + cmi
@@ -95,17 +96,47 @@ test('the Sunday poll renders bare dates', () => {
   assert.deepEqual(poll(built, 'sundays').options, ['6 Sep', '13 Sep', '20 Sep', '27 Sep', 'cmi']);
 });
 
-// AC7 (R7, R42): a holiday falling on a Friday, Saturday or Sunday is not asked twice.
-test('buildPolls removes holiday dates already covered by another poll', () => {
-  // 2026-05-01 is a Friday, 2026-05-02 a Saturday, 2026-05-03 a Sunday;
-  // 2026-05-13 is none of them.
+// 004 AC1 (R1, R2, R3): a Friday holiday belongs to the holiday poll, and its
+// month must never be announced as having no holidays.
+test('a Friday holiday moves to the holiday poll instead of the Friday poll', () => {
+  const built = buildPolls({ target: { year: 2027, month: 1 }, holidayDates: ['2027-01-01'] });
+  assert.deepEqual(poll(built, 'holidays').options, ['1 Jan, AM', '1 Jan, PM', CMI_OPTION]);
+  assert.deepEqual(poll(built, 'fridays').options, [
+    '8 Jan',
+    '15 Jan',
+    '22 Jan',
+    '29 Jan',
+    CMI_OPTION,
+  ]);
+  assert.deepEqual(built.messages, []);
+});
+
+// 004 AC2 (R1, R2): the same precedence applies at the weekend.
+test('Saturday and Sunday holidays move to the holiday poll', () => {
   const built = buildPolls({
-    target: MAY,
-    holidayDates: ['2026-05-01', '2026-05-02', '2026-05-03', '2026-05-13'],
+    target: { year: 2027, month: 2 },
+    holidayDates: ['2027-02-06', '2027-02-07', '2027-02-08'], // Sat, Sun, Mon
   });
-  assert.ok(poll(built, 'fridays').options.includes('1 May'));
-  assert.ok(poll(built, 'sundays').options.includes('3 May'));
-  assert.deepEqual(poll(built, 'holidays').options, ['13 May, AM', '13 May, PM', CMI_OPTION]);
+  assert.deepEqual(poll(built, 'holidays').options, [
+    '6 Feb, AM',
+    '6 Feb, PM',
+    '7 Feb, AM',
+    '7 Feb, PM',
+    '8 Feb, AM',
+    '8 Feb, PM',
+    CMI_OPTION,
+  ]);
+  assert.equal(poll(built, 'saturdays').options[0], '13 Feb, 10am-12pm');
+  assert.equal(poll(built, 'sundays').options[0], '14 Feb');
+});
+
+// 004 AC3 (R1): five holidays is the most any month in the snapshot holds.
+test('the busiest holiday month on record still fits one poll', () => {
+  const built = buildPolls({
+    target: { year: 2023, month: 1 },
+    holidayDates: ['2023-01-01', '2023-01-02', '2023-01-22', '2023-01-23', '2023-01-24'],
+  });
+  assert.equal(poll(built, 'holidays').options.length, 11);
 });
 
 // AC9 (R9): non-anonymous, multi-select.

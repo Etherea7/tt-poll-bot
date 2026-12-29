@@ -85,16 +85,17 @@ The Friday and Sunday polls carry their single session time in the question, so
 their options are bare dates. The Saturday poll expands dates by configured
 slots, and the holiday poll expands each date into an `AM` and a `PM` half.
 
-The Saturday poll lets members add options. A holiday already represented by a
-Friday, Saturday or Sunday is not repeated. A covered month with zero holidays
+The Saturday poll lets members add options. A public holiday is offered only in
+the holiday poll, whatever weekday it falls on, and is left out of the Friday,
+Saturday and Sunday polls. A covered month with zero holidays
 receives an informational message; an uncovered year omits holiday work and
 exits non-zero rather than making a false no-holidays claim.
 
 The Bot API allows 12 options per poll, and `cmi` spends one of them. Five
 Saturdays and the two default slots produce 11. **A third slot no longer fits
 any month** — even a 4-Saturday month reaches 13 — and is rejected before
-claims or Telegram requests. A month would need six holidays outside Fri/Sat/Sun
-to overflow the holiday poll; no month in the committed snapshot does.
+claims or Telegram requests. A month would need six holidays, on any weekday, to
+overflow the holiday poll; the busiest month in the committed snapshot has five.
 
 ## Holiday data ingestion
 
