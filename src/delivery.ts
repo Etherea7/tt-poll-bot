@@ -1,27 +1,27 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type { PollKind } from './polls.ts';
+import { isItemKind } from '../site/rules/polls.js';
+import { ALIAS } from '../site/rules/settings.js';
 
 export const DELIVERY_PATH = 'state/delivered.json';
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-const ALIAS = /^[a-z][a-z0-9-]{0,31}$/;
 const CLAIM_ID = /^[A-Za-z0-9._-]{1,100}$/;
-const KINDS: ReadonlySet<string> = new Set(['fridays', 'saturdays', 'sundays', 'holidays']);
 
 export interface DeliveryStatus {
   readonly status: 'claimed' | 'delivered';
   readonly claimId: string;
 }
 
+/** Month, then group alias, then poll kind. */
 export type DeliveryRecord = Record<
   string,
-  Record<string, Partial<Record<PollKind, DeliveryStatus>>>
+  Record<string, Partial<Record<string, DeliveryStatus>>>
 >;
 
 export interface DeliveryTarget {
   readonly alias: string;
-  readonly kind: PollKind;
+  readonly kind: string;
 }
 
 function parseStatus(value: unknown): DeliveryStatus {
@@ -52,18 +52,18 @@ export function parseDeliveryRecord(value: unknown): DeliveryRecord {
     if (typeof destinations !== 'object' || destinations === null || Array.isArray(destinations)) {
       throw new Error(`invalid delivery record: "${month}" must map to destination aliases`);
     }
-    const parsedDestinations: Record<string, Partial<Record<PollKind, DeliveryStatus>>> = {};
+    const parsedDestinations: Record<string, Partial<Record<string, DeliveryStatus>>> = {};
     for (const [alias, kinds] of Object.entries(destinations as Record<string, unknown>)) {
       if (!ALIAS.test(alias))
         throw new Error(`invalid delivery record: "${alias}" is not a safe alias`);
       if (typeof kinds !== 'object' || kinds === null || Array.isArray(kinds)) {
         throw new Error(`invalid delivery record: alias "${alias}" must map to poll kinds`);
       }
-      const parsedKinds: Partial<Record<PollKind, DeliveryStatus>> = {};
+      const parsedKinds: Partial<Record<string, DeliveryStatus>> = {};
       for (const [kind, status] of Object.entries(kinds as Record<string, unknown>)) {
-        if (!KINDS.has(kind))
+        if (!isItemKind(kind))
           throw new Error(`invalid delivery record: unknown poll kind "${kind}"`);
-        parsedKinds[kind as PollKind] = parseStatus(status);
+        parsedKinds[kind] = parseStatus(status);
       }
       parsedDestinations[alias] = parsedKinds;
     }
@@ -89,7 +89,7 @@ function statusFor(
   record: DeliveryRecord,
   month: string,
   alias: string,
-  kind: PollKind,
+  kind: string,
 ): DeliveryStatus | undefined {
   return record[month]?.[alias]?.[kind];
 }
@@ -98,7 +98,7 @@ function setStatus(
   record: DeliveryRecord,
   month: string,
   alias: string,
-  kind: PollKind,
+  kind: string,
   status: DeliveryStatus,
 ): DeliveryRecord {
   return {
@@ -114,18 +114,15 @@ function setStatus(
 export function prepareClaims(
   record: DeliveryRecord,
   month: string,
-  aliases: readonly string[],
-  kinds: readonly PollKind[],
+  targets: readonly DeliveryTarget[],
   claimId: string,
   force: boolean,
 ): { record: DeliveryRecord; claimed: DeliveryTarget[]; blocked: DeliveryTarget[] } {
   const blocked: DeliveryTarget[] = [];
-  for (const alias of aliases) {
-    for (const kind of kinds) {
-      const current = statusFor(record, month, alias, kind);
-      if (current?.status === 'claimed' && current.claimId !== claimId && !force) {
-        blocked.push({ alias, kind });
-      }
+  for (const { alias, kind } of targets) {
+    const current = statusFor(record, month, alias, kind);
+    if (current?.status === 'claimed' && current.claimId !== claimId && !force) {
+      blocked.push({ alias, kind });
     }
   }
   // A blocked prepare is all-or-nothing. Do not leave sibling claims that an
@@ -134,15 +131,13 @@ export function prepareClaims(
 
   let updated = record;
   const claimed: DeliveryTarget[] = [];
-  for (const alias of aliases) {
-    for (const kind of kinds) {
-      const current = statusFor(updated, month, alias, kind);
-      if (current?.status === 'delivered' && !force) continue;
-      if (!current || current.claimId !== claimId || current.status === 'delivered') {
-        updated = setStatus(updated, month, alias, kind, { status: 'claimed', claimId });
-      }
-      claimed.push({ alias, kind });
+  for (const { alias, kind } of targets) {
+    const current = statusFor(updated, month, alias, kind);
+    if (current?.status === 'delivered' && !force) continue;
+    if (!current || current.claimId !== claimId || current.status === 'delivered') {
+      updated = setStatus(updated, month, alias, kind, { status: 'claimed', claimId });
     }
+    claimed.push({ alias, kind });
   }
   return { record: updated, claimed, blocked };
 }
@@ -151,21 +146,18 @@ export function prepareClaims(
 export function claimsForRun(
   record: DeliveryRecord,
   month: string,
-  aliases: readonly string[],
-  kinds: readonly PollKind[],
+  targets: readonly DeliveryTarget[],
   claimId: string,
 ): { sendable: DeliveryTarget[]; blocked: DeliveryTarget[]; missing: DeliveryTarget[] } {
   const sendable: DeliveryTarget[] = [];
   const blocked: DeliveryTarget[] = [];
   const missing: DeliveryTarget[] = [];
-  for (const alias of aliases) {
-    for (const kind of kinds) {
-      const current = statusFor(record, month, alias, kind);
-      if (current?.status === 'delivered') continue;
-      if (!current) missing.push({ alias, kind });
-      else if (current.claimId !== claimId) blocked.push({ alias, kind });
-      else sendable.push({ alias, kind });
-    }
+  for (const { alias, kind } of targets) {
+    const current = statusFor(record, month, alias, kind);
+    if (current?.status === 'delivered') continue;
+    if (!current) missing.push({ alias, kind });
+    else if (current.claimId !== claimId) blocked.push({ alias, kind });
+    else sendable.push({ alias, kind });
   }
   return { sendable, blocked, missing };
 }
@@ -175,7 +167,7 @@ export function markDelivered(
   record: DeliveryRecord,
   month: string,
   alias: string,
-  kind: PollKind,
+  kind: string,
   claimId: string,
 ): DeliveryRecord {
   const current = statusFor(record, month, alias, kind);

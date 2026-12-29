@@ -1,4 +1,4 @@
-import type { PollPayload } from './polls.ts';
+import type { PollItem } from '../site/rules/polls.js';
 
 export const TELEGRAM_API_BASE = 'https://api.telegram.org';
 
@@ -51,7 +51,7 @@ export function redactToken(text: string, token: string): string {
 export async function sendPoll(
   config: TelegramConfig,
   chatId: string,
-  poll: PollPayload,
+  poll: PollItem,
 ): Promise<void> {
   await callApi(config, 'sendPoll', {
     chat_id: chatId,

@@ -1,10 +1,11 @@
 name: Monthly polls
 
-# Runs on the 25th for the following month. Manual dispatch is preview-only by
-# default; a scheduled or explicitly live dispatch uses a two-phase state claim.
+# Runs daily; the job prepares only the groups whose send day (settings/groups.json)
+# has come, for the following month. Manual dispatch is preview-only by default; a
+# scheduled or explicitly live dispatch uses a two-phase state claim.
 on:
   schedule:
-    - cron: '17 9 25 * *'
+    - cron: '17 9 * * *'
       timezone: Asia/Singapore
   workflow_dispatch:
     inputs:
@@ -18,7 +19,7 @@ on:
         type: boolean
         default: true
       only:
-        description: 'Comma-separated subset: fridays,saturdays,sundays,holidays'
+        description: 'Comma-separated subset, e.g. fridays,holidays or week-1. Blank means all.'
         required: false
         type: string
       to:
@@ -81,9 +82,11 @@ jobs:
           INPUT_ONLY: ${{ inputs.only }}
           INPUT_TO: ${{ inputs.to }}
           INPUT_FORCE: ${{ inputs.force }}
+          EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
           args=(--prepare --claim "$CLAIM_ID")
+          if [ "$EVENT" = schedule ]; then args+=(--scheduled); fi
           if [ -n "${INPUT_MONTH:-}" ]; then args+=(--month "$INPUT_MONTH"); fi
           if [ -n "${INPUT_ONLY:-}" ]; then args+=(--only "$INPUT_ONLY"); fi
           if [ -n "${INPUT_TO:-}" ]; then args+=(--to "$INPUT_TO"); fi
@@ -113,7 +116,9 @@ jobs:
           git push origin "HEAD:$GITHUB_REF_NAME"
 
       # Reaching this step proves the remote claim exists. A stale or different
-      # claim ID is rejected by the CLI before any Telegram request.
+      # claim ID is rejected by the CLI before any Telegram request. The polls
+      # themselves come from the prepare step, so a settings change merged by
+      # the push above cannot alter what was claimed.
       - name: Send claimed polls
         id: live
         if: github.event_name == 'schedule' || !inputs.preview
@@ -121,16 +126,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_DESTINATIONS: ${{ vars.TELEGRAM_DESTINATIONS }}
           CLAIM_ID: ${{ github.run_id }}-${{ github.run_attempt }}
-          INPUT_MONTH: ${{ inputs.month }}
-          INPUT_ONLY: ${{ inputs.only }}
-          INPUT_TO: ${{ inputs.to }}
-        run: |
-          set -euo pipefail
-          args=(--live --claim "$CLAIM_ID")
-          if [ -n "${INPUT_MONTH:-}" ]; then args+=(--month "$INPUT_MONTH"); fi
-          if [ -n "${INPUT_ONLY:-}" ]; then args+=(--only "$INPUT_ONLY"); fi
-          if [ -n "${INPUT_TO:-}" ]; then args+=(--to "$INPUT_TO"); fi
-          node src/main.ts "${args[@]}"
+        run: node src/main.ts --live --claim "$CLAIM_ID"
 
       # Always try to publish exact per-destination successes. If this push
       # fails, the already-pushed claims remain and block an automatic resend.

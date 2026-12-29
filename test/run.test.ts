@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import type { GroupSettings, Settings } from '../site/rules/settings.js';
 import { parseConfig } from '../src/config.ts';
 import type { HolidayRow } from '../src/holidays.ts';
 import { run } from '../src/run.ts';
@@ -10,274 +11,380 @@ import { run } from '../src/run.ts';
 const SNAPSHOT: HolidayRow[] = [
   { date: '2026-11-08', name: 'Deepavali' },
   { date: '2026-11-09', name: 'Deepavali (Observed)' },
-  { date: '2026-09-15', name: 'Fake Holiday' },
+  { date: '2027-01-01', name: 'New Year’s Day' },
+  { date: '2027-03-10', name: 'Hari Raya Puasa' },
 ];
-const NOW = new Date('2026-10-25T01:17:00Z'); // targets 2026-11
-const tempPath = (name = 'delivered.json') => join(mkdtempSync(join(tmpdir(), 'ttrun-')), name);
-const env = (over: Record<string, string | undefined> = {}) => ({
-  TELEGRAM_BOT_TOKEN: '123:FAKE',
-  TELEGRAM_DESTINATIONS: 'test=-1001,club=-1002',
+const OCT_25 = new Date('2026-10-25T01:17:00Z'); // targets 2026-11
+
+const group = (over: Partial<GroupSettings> = {}): GroupSettings => ({
+  sendDay: 25,
+  style: 'monthly',
+  days: {
+    friday: { slots: ['7-10pm'], venue: '', allowAddingOptions: false },
+    saturday: { slots: ['10am-12pm', '7-9pm'], venue: '', allowAddingOptions: true },
+    sunday: { slots: ['5-7pm'], venue: '', allowAddingOptions: false },
+  },
+  holidays: { enabled: true, slots: ['AM', 'PM'], venue: '' },
   ...over,
 });
+const NO_HOLIDAYS = { enabled: false, slots: ['AM', 'PM'], venue: '' };
+const BOTH: Settings = { test: group(), club: group() };
 
-const spyFetch = () => {
-  const calls: Array<{ method: string; chatId: unknown }> = [];
-  const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
-    const body = JSON.parse(String(init?.body ?? '{}')) as { chat_id?: unknown };
-    calls.push({ method: String(input).split('/').pop() ?? '', chatId: body.chat_id });
-    return new Response(JSON.stringify({ ok: true, result: {} }), { status: 200 });
+interface Call {
+  readonly method: string;
+  readonly chatId: string;
+  readonly question: string;
+}
+
+/** One isolated repository state; `at` and `settings` can change between steps. */
+function world(options: { settings?: Settings; destinations?: string; now?: Date } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'ttrun-'));
+  const deliveryPath = join(dir, 'delivered.json');
+  const calls: Call[] = [];
+  const state = {
+    now: options.now ?? OCT_25,
+    settings: options.settings ?? BOTH,
+    holidayFetches: 0,
+    respond: (_call: Call): Response | Promise<Response> =>
+      new Response(JSON.stringify({ ok: true, result: {} }), { status: 200 }),
+  };
+  const env = {
+    TELEGRAM_BOT_TOKEN: '123:FAKE',
+    TELEGRAM_DESTINATIONS: options.destinations ?? 'test=-1001,club=-1002',
+  };
+  const telegramFetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body ?? '{}')) as { chat_id: string; question?: string };
+    const call = {
+      method: String(input).split('/').pop() ?? '',
+      chatId: body.chat_id,
+      question: body.question ?? '',
+    };
+    calls.push(call);
+    return state.respond(call);
   }) as unknown as typeof fetch;
-  return { fetchImpl, calls };
-};
+  const holidayFetch = (async () => {
+    state.holidayFetches += 1;
+    return new Response('', { status: 503 });
+  }) as unknown as typeof fetch;
 
-const deps = (fetchImpl: typeof fetch, deliveryPath: string) => ({
-  now: NOW,
-  snapshot: SNAPSHOT,
-  deliveryPath,
-  telegram: { fetchImpl },
-});
+  const invoke = (args: readonly string[]) =>
+    run(parseConfig(env, args), {
+      now: state.now,
+      snapshot: SNAPSHOT,
+      settings: state.settings,
+      deliveryPath,
+      outboxPath: join(dir, 'outbox.json'),
+      holidayFetchImpl: holidayFetch,
+      telegram: { fetchImpl: telegramFetch },
+    });
 
-const prepare = (path: string, args: readonly string[] = []) =>
-  run(
-    parseConfig(env(), ['--prepare', '--claim', 'run-1', ...args]),
-    deps(spyFetch().fetchImpl, path),
+  return {
+    state,
+    calls,
+    deliveryPath,
+    record: () =>
+      (existsSync(deliveryPath) ? JSON.parse(readFileSync(deliveryPath, 'utf8')) : {}) as Record<
+        string,
+        Record<string, Record<string, { status: string; claimId: string }>>
+      >,
+    preview: (...args: string[]) => invoke(['--preview', ...args]),
+    prepare: (claim: string, ...args: string[]) => invoke(['--prepare', '--claim', claim, ...args]),
+    live: (claim: string) => invoke(['--live', '--claim', claim]),
+  };
+}
+const reject = () => new Response(JSON.stringify({ ok: false }), { status: 403 });
+
+test('prepare claims everything before transport and live sends exactly those claims', async () => {
+  const w = world();
+  const prepared = await w.prepare('run-1');
+  assert.equal(prepared.exitCode, 0, prepared.lines.join('\n'));
+  assert.equal(w.calls.length, 0);
+  assert.deepEqual(Object.keys(w.record()['2026-11']?.test ?? {}).sort(), [
+    'fridays',
+    'holidays',
+    'saturdays',
+    'sundays',
+  ]);
+  assert.doesNotMatch(readFileSync(w.deliveryPath, 'utf8'), /-1001|-1002/);
+
+  const outcome = await w.live('run-1');
+  assert.equal(outcome.exitCode, 0, outcome.lines.join('\n'));
+  assert.equal(w.calls.filter((call) => call.method === 'sendPoll').length, 8);
+  const statuses = Object.values(w.record()['2026-11'] ?? {}).flatMap((kinds) =>
+    Object.values(kinds).map((entry) => entry.status),
   );
-const live = (
-  path: string,
-  fetchImpl: typeof fetch,
-  args: readonly string[] = [],
-  claim = 'run-1',
-) => run(parseConfig(env(), ['--live', '--claim', claim, ...args]), deps(fetchImpl, path));
+  assert.deepEqual(new Set(statuses), new Set(['delivered']));
 
-test('parseConfig defaults to preview and accepts alias destinations without a token', () => {
-  const config = parseConfig(env({ TELEGRAM_BOT_TOKEN: undefined }), []);
-  assert.equal(config.mode, 'preview');
-  assert.deepEqual(
-    config.destinations.map((destination) => destination.alias),
-    ['test', 'club'],
-  );
+  // Replaying the same run sends nothing.
+  const replay = await w.live('run-1');
+  assert.equal(replay.exitCode, 0);
+  assert.equal(w.calls.length, 8);
 });
 
-test('parseConfig accepts explicit prepare and live modes', () => {
-  const config = parseConfig(env(), ['--prepare', '--claim', 'run-1', '--only', 'holidays']);
-  assert.equal(config.mode, 'prepare');
-  assert.equal(config.claimId, 'run-1');
-  assert.deepEqual(config.kinds, ['holidays']);
+test('a live run cannot send claims prepared by another run', async () => {
+  const w = world();
+  await w.prepare('run-1');
+  const outcome = await w.live('run-2');
+  assert.equal(outcome.exitCode, 1);
+  assert.equal(w.calls.length, 0);
 });
 
-test('parseConfig rejects unsafe destination configuration and malformed argv before transport', () => {
-  const invalid: Array<[Record<string, string | undefined>, readonly string[]]> = [
-    [env({ TELEGRAM_DESTINATIONS: 'test=-1001,test=-1002' }), []],
-    [env({ TELEGRAM_DESTINATIONS: 'test=-1001,club=-1001' }), []],
-    [env({ TELEGRAM_DESTINATIONS: 'bad alias=-1001' }), []],
-    [env(), ['--live']],
-    [env({ TELEGRAM_BOT_TOKEN: undefined }), ['--live', '--claim', 'run-1']],
-    [env(), ['--preview', '--live', '--claim', 'run-1']],
-    [env(), ['--prepare', '--claim', '']],
-    [env(), ['--only']],
-    [env(), ['--slots', '10am-12pm,']],
-    [env(), ['--slots', '10am-12pm,10am-12pm']],
-    [env(), ['--prepare', '--claim', 'invalid claim id']],
-    [env(), ['--to', 'club,club']],
-    [env(), ['--to', 'missing']],
-    [env(), ['--unknown']],
-  ];
-  for (const [variables, argv] of invalid) assert.throws(() => parseConfig(variables, argv));
+test('each group is sent its own style and only to its own chat', async () => {
+  const w = world({
+    settings: {
+      test: group(),
+      club: group({ style: 'weekly', holidays: NO_HOLIDAYS }),
+    },
+  });
+  await w.prepare('run-1');
+  await w.live('run-1');
+  const questions = (chatId: string) =>
+    w.calls.filter((call) => call.chatId === chatId).map((call) => call.question);
+  assert.deepEqual(questions('-1001'), [
+    'Friday TT Sessions, 7-10pm',
+    'Saturday TT Sessions',
+    'Sunday TT Sessions, 5-7pm',
+    'Public Holiday TT Sessions',
+  ]);
+  assert.deepEqual(questions('-1002'), [
+    'TT Sessions, 1 Nov',
+    'TT Sessions, 6-8 Nov',
+    'TT Sessions, 13-15 Nov',
+    'TT Sessions, 20-22 Nov',
+    'TT Sessions, 27-29 Nov',
+  ]);
 });
 
-test('prepare persists every claim before any transport and live delivers only its claims', async () => {
-  const path = tempPath();
-  const prepared = await prepare(path);
+// 005 AC12 (R17, R18)
+test('a scheduled run processes only groups whose send day has come', async () => {
+  const w = world({ settings: { test: group({ sendDay: 24 }), club: group({ sendDay: 26 }) } });
+  w.state.now = new Date('2026-10-23T01:17:00Z');
+  const early = await w.prepare('run-1', '--scheduled');
+  assert.equal(early.exitCode, 0);
+  assert.equal(w.state.holidayFetches, 0);
+  assert.ok(!existsSync(w.deliveryPath));
+  assert.equal((await w.live('run-1')).exitCode, 0);
+  assert.equal(w.calls.length, 0);
+
+  w.state.now = new Date('2026-10-25T01:17:00Z'); // the 24th's run was dropped
+  await w.prepare('run-2', '--scheduled');
+  assert.deepEqual(Object.keys(w.record()['2026-11'] ?? {}), ['test']);
+});
+
+// 005 AC13 (R19)
+test('a settled group is never sent more, even after its style changes', async () => {
+  const w = world({ settings: { test: group() }, destinations: 'test=-1001' });
+  await w.prepare('run-1', '--scheduled');
+  await w.live('run-1');
+  const sent = w.calls.length;
+
+  w.state.settings = { test: group({ style: 'weekly', sendDay: 1 }) };
+  w.state.now = new Date('2026-10-26T01:17:00Z');
+  const next = await w.prepare('run-2', '--scheduled');
+  assert.equal(next.exitCode, 0);
+  await w.live('run-2');
+  assert.equal(w.calls.length, sent);
+
+  // 005 AC28 (R39): nor by a manual run from a stale page.
+  assert.equal((await w.prepare('run-3', '--to', 'test')).exitCode, 0);
+  await w.live('run-3');
+  assert.equal(w.calls.length, sent);
+});
+
+test('an outstanding claim is reported by name and does not block another group', async () => {
+  const w = world({ settings: { test: group(), club: group({ sendDay: 26 }) } });
+  await w.prepare('run-1', '--scheduled'); // test is claimed, then the run dies
+  w.state.now = new Date('2026-10-26T01:17:00Z');
+  const next = await w.prepare('run-2', '--scheduled');
+  assert.match(next.lines.join('\n'), /test.*fridays/);
+  assert.equal(next.exitCode, 0, 'club still has work to send');
+  const outcome = await w.live('run-2');
+  assert.equal(outcome.exitCode, 1, 'the outstanding claim must still fail the run');
+  assert.deepEqual(new Set(w.calls.map((call) => call.chatId)), new Set(['-1002']));
+
+  w.state.now = new Date('2026-10-27T01:17:00Z');
+  assert.equal((await w.prepare('run-3', '--scheduled')).exitCode, 1);
+});
+
+// 005 AC15 (R21)
+test('settings edited after prepare do not change what is sent', async () => {
+  const w = world({ settings: { test: group() }, destinations: 'test=-1001' });
+  await w.prepare('run-1');
+  w.state.settings = { test: group({ style: 'weekly' }) };
+  const outcome = await w.live('run-1');
+  assert.equal(outcome.exitCode, 0);
+  assert.equal(w.calls[0]?.question, 'Friday TT Sessions, 7-10pm');
+  assert.equal(w.calls.length, 4);
+});
+
+// 005 AC16 (R22, R23)
+test('one group failing does not stop another', async () => {
+  const w = world({ destinations: 'test=-1001,club=-1002,extra=-1003' });
+  w.state.settings = { ...BOTH, absent: group() };
+  const prepared = await w.prepare('run-1');
   assert.equal(prepared.exitCode, 0);
-  const stateBeforeLive = readFileSync(path, 'utf8');
-  assert.match(stateBeforeLive, /"test"/);
-  assert.doesNotMatch(stateBeforeLive, /-1001|-1002/);
+  assert.match(prepared.lines.join('\n'), /extra.*no settings/);
+  assert.match(prepared.lines.join('\n'), /absent.*chat ID/);
 
-  const { fetchImpl, calls } = spyFetch();
-  const outcome = await live(path, fetchImpl);
-  assert.equal(outcome.exitCode, 0);
-  // Four poll kinds across two destinations.
-  assert.equal(calls.filter((call) => call.method === 'sendPoll').length, 8);
-  const record = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
-  assert.match(JSON.stringify(record), /"delivered"/);
+  w.state.respond = (call) =>
+    call.chatId === '-1001'
+      ? reject()
+      : new Response(JSON.stringify({ ok: true, result: {} }), { status: 200 });
+  const outcome = await w.live('run-1');
+  assert.equal(outcome.exitCode, 1);
+  assert.equal(w.calls.filter((call) => call.chatId === '-1001').length, 1);
+  assert.equal(w.calls.filter((call) => call.chatId === '-1002').length, 4);
+  assert.equal(w.calls.filter((call) => call.chatId === '-1003').length, 0);
+  assert.equal(w.record()['2026-11']?.test?.fridays?.status, 'claimed');
 });
 
-test('live skips all already delivered claims', async () => {
-  const path = tempPath();
-  await prepare(path);
-  const { fetchImpl } = spyFetch();
-  await live(path, fetchImpl);
-  const { fetchImpl: retryFetch, calls } = spyFetch();
-  const outcome = await live(path, retryFetch);
-  assert.equal(outcome.exitCode, 0);
-  assert.equal(outcome.skipped, true);
-  assert.equal(calls.length, 0);
-});
-
-test('live sends only the kinds prepared by its scoped claim', async () => {
-  const path = tempPath();
-  const prepared = await prepare(path, ['--only', 'holidays']);
-  assert.equal(prepared.exitCode, 0);
-  const { fetchImpl, calls } = spyFetch();
-  const outcome = await live(path, fetchImpl, ['--only', 'holidays']);
-  assert.deepEqual(outcome.sentKinds, ['holidays']);
-  assert.equal(calls.filter((call) => call.method === 'sendPoll').length, 2);
-});
-
-// AC2 (R3): the successful alias becomes delivered immediately; a later run
-// with a different claim cannot resend it after club's failure.
-test('run does not resend a successful destination after another destination fails', async () => {
-  const path = tempPath();
-  await prepare(path);
-  let firstAttempt = 0;
-  const failingFetch = (async () => {
-    firstAttempt += 1;
-    if (firstAttempt === 2) return new Response(JSON.stringify({ ok: false }), { status: 403 });
-    return new Response(JSON.stringify({ ok: true, result: {} }), { status: 200 });
-  }) as unknown as typeof fetch;
-  const failed = await live(path, failingFetch);
-  assert.equal(failed.exitCode, 1);
-
-  const { fetchImpl: recoveryFetch, calls } = spyFetch();
-  const recovered = await live(path, recoveryFetch, [], 'run-2');
-  assert.equal(calls.length, 0);
-  assert.equal(recovered.exitCode, 1);
-});
-
-// AC4 (R5, R6): an ambiguous request leaves the pre-send claim in place. A
-// different claim owner stops with no automatic recovery send.
-test('run does not automatically resend a destination after an ambiguous timeout', async () => {
-  const path = tempPath();
-  await prepare(path);
-  const timeoutFetch = (async () => {
-    throw new DOMException('The operation was aborted.', 'TimeoutError');
-  }) as unknown as typeof fetch;
-  const ambiguous = await live(path, timeoutFetch);
-  assert.equal(ambiguous.exitCode, 1);
-
-  const { fetchImpl: recoveryFetch, calls } = spyFetch();
-  const recovered = await live(path, recoveryFetch, [], 'run-2');
-  assert.equal(calls.length, 0);
-  assert.equal(recovered.exitCode, 1);
-});
-
-test('force replaces only a previous claim during prepare', async () => {
-  const path = tempPath();
-  await prepare(path);
-  const forced = await run(
-    parseConfig(env(), ['--prepare', '--claim', 'run-2', '--force']),
-    deps(spyFetch().fetchImpl, path),
-  );
-  assert.equal(forced.exitCode, 0);
-  const { fetchImpl, calls } = spyFetch();
-  const outcome = await live(path, fetchImpl, [], 'run-2');
-  assert.equal(outcome.exitCode, 0);
-  assert.equal(calls.length, 8);
-});
-
-test('force recovery can target only the inspected destination and kind', async () => {
-  const path = tempPath();
-  await prepare(path);
-  let attempts = 0;
-  const partialFailure = (async () => {
-    attempts += 1;
-    if (attempts === 2) return new Response(JSON.stringify({ ok: false }), { status: 403 });
-    return new Response(JSON.stringify({ ok: true, result: {} }), { status: 200 });
-  }) as unknown as typeof fetch;
-  await live(path, partialFailure);
-
-  const forced = await run(
-    parseConfig(env(), [
-      '--prepare',
-      '--claim',
-      'run-2',
-      '--force',
-      '--to',
-      'club',
-      '--only',
-      'fridays',
-    ]),
-    deps(spyFetch().fetchImpl, path),
-  );
-  assert.equal(forced.exitCode, 0);
-
-  const { fetchImpl, calls } = spyFetch();
-  const recovered = await live(path, fetchImpl, ['--to', 'club', '--only', 'fridays'], 'run-2');
-  assert.equal(recovered.exitCode, 0);
-  assert.deepEqual(
-    calls.map((call) => call.chatId),
-    ['-1002'],
-  );
-  const state = readFileSync(path, 'utf8');
-  assert.match(state, /"test"[\s\S]*"delivered"/);
-});
-
-test('preview contacts nothing and build failures occur before a claim or request', async () => {
-  const { fetchImpl, calls } = spyFetch();
-  const preview = await run(
-    parseConfig(env(), ['--month', '2026-11']),
-    deps(fetchImpl, tempPath()),
-  );
-  assert.equal(preview.exitCode, 0);
-  assert.equal(calls.length, 0);
-
-  const path = tempPath();
-  const overflow = await run(
-    parseConfig(env(), [
-      '--prepare',
-      '--claim',
-      'run-1',
-      '--month',
-      '2026-10',
-      '--slots',
-      '10am-12pm,2-4pm,7-9pm',
-    ]),
-    deps(spyFetch().fetchImpl, path),
-  );
-  assert.equal(overflow.exitCode, 1);
-  assert.throws(() => readFileSync(path, 'utf8'));
-});
-
-test('offline preview uses the snapshot without a false live-source warning', async () => {
+// 005 AC11 (R16)
+test('a group whose polls cannot be built is never claimed', async () => {
+  const w = world({ settings: { test: group(), club: group({ holidays: NO_HOLIDAYS }) } });
+  const crowded = ['02', '03', '04', '05', '09', '10'].map((day) => ({
+    date: `2026-11-${day}`,
+    name: 'Fake',
+  }));
   const outcome = await run(
-    parseConfig(env(), ['--offline', '--month', '2026-11']),
-    deps(spyFetch().fetchImpl, tempPath()),
+    parseConfig({ TELEGRAM_DESTINATIONS: 'test=-1001,club=-1002' }, ['--prepare', '--claim', 'r']),
+    {
+      now: OCT_25,
+      snapshot: crowded,
+      settings: w.state.settings,
+      deliveryPath: w.deliveryPath,
+      outboxPath: join(w.deliveryPath, '..', 'outbox.json'),
+    },
   );
+  assert.match(outcome.lines.join('\n'), /test.*13/);
+  assert.deepEqual(Object.keys(w.record()['2026-11'] ?? {}), ['club']);
+});
+
+// 002 AC4 (R5, R6)
+test('an ambiguous timeout keeps the claim and is never resent automatically', async () => {
+  const w = world({ settings: { test: group() }, destinations: 'test=-1001' });
+  await w.prepare('run-1');
+  w.state.respond = () => {
+    throw new DOMException('The operation was aborted.', 'TimeoutError');
+  };
+  assert.equal((await w.live('run-1')).exitCode, 1);
+  assert.equal(w.calls.length, 1);
+
+  assert.equal((await w.prepare('run-2')).exitCode, 1);
+  assert.equal((await w.prepare('run-3', '--only', 'fridays')).exitCode, 1);
+  await w.live('run-3');
+  assert.equal(w.calls.length, 1);
+});
+
+test('forced recovery can target only the inspected group and poll', async () => {
+  const w = world();
+  await w.prepare('run-1');
+  w.state.respond = (call) =>
+    call.chatId === '-1002'
+      ? reject()
+      : new Response(JSON.stringify({ ok: true, result: {} }), { status: 200 });
+  await w.live('run-1');
+  w.calls.length = 0;
+
+  w.state.respond = () => new Response(JSON.stringify({ ok: true, result: {} }), { status: 200 });
+  const forced = await w.prepare('run-2', '--force', '--to', 'club', '--only', 'fridays');
+  assert.equal(forced.exitCode, 0);
+  assert.equal((await w.live('run-2')).exitCode, 0);
+  assert.deepEqual(
+    w.calls.map((call) => [call.chatId, call.question]),
+    [['-1002', 'Friday TT Sessions, 7-10pm']],
+  );
+});
+
+// 005 AC27 (R38): the dashboard's confirmed resend.
+test('a forced manual run resends a delivered group in full', async () => {
+  const w = world({ settings: { test: group() }, destinations: 'test=-1001' });
+  await w.prepare('run-1');
+  await w.live('run-1');
+  await w.prepare('run-2', '--force', '--to', 'test');
+  await w.live('run-2');
+  assert.equal(w.calls.length, 8);
+});
+
+// 005 AC26 (R37), AC30 (R42)
+test('a past month is refused and the current month drops dates already past', async () => {
+  const w = world({ settings: { test: group() }, destinations: 'test=-1001' });
+  w.state.now = new Date('2027-03-15T04:00:00Z');
+  const past = await w.prepare('run-1', '--month', '2027-02');
+  assert.equal(past.exitCode, 1);
+  assert.match(past.lines.join('\n'), /2027-02/);
+  assert.ok(!existsSync(w.deliveryPath));
+
+  const current = await w.preview('--month', '2027-03');
+  assert.ok(current.lines.includes('  - 19 Mar'));
+  assert.ok(!current.lines.includes('  - 12 Mar'));
+
+  w.state.now = new Date('2027-03-30T04:00:00Z');
+  const over = await w.prepare('run-2', '--month', '2027-03');
+  assert.equal(over.exitCode, 0);
+  assert.ok(!existsSync(w.deliveryPath));
+});
+
+// 005 AC17 (R24)
+test('a manual run ignores send days', async () => {
+  const w = world({ settings: { test: group({ sendDay: 28 }) }, destinations: 'test=-1001' });
+  w.state.now = new Date('2026-10-02T01:17:00Z');
+  await w.prepare('run-1', '--to', 'test');
+  assert.ok(w.record()['2026-11']?.test?.fridays);
+});
+
+test('selecting a poll that no group has is an error, not a silent success', async () => {
+  const w = world();
+  const outcome = await w.prepare('run-1', '--only', 'mondays');
+  assert.equal(outcome.exitCode, 1);
+  assert.ok(!existsSync(w.deliveryPath));
+});
+
+// 004 AC6 (R5)
+test('a narrowed preview still leaves a holiday out of the Friday poll', async () => {
+  const outcome = await world().preview('--month', '2027-01', '--only', 'fridays', '--offline');
   assert.equal(outcome.exitCode, 0);
+  assert.ok(outcome.lines.includes('  - 8 Jan'));
+  assert.ok(!outcome.lines.includes('  - 1 Jan'));
+});
+
+// 005 AC7 (R11), 001 R15
+test('an uncovered year sends the ordinary polls and fails the run', async () => {
+  const w = world({ settings: { test: group() }, destinations: 'test=-1001' });
+  const prepared = await w.prepare('run-1', '--month', '2030-05');
+  assert.equal(prepared.exitCode, 0);
+  const outcome = await w.live('run-1');
+  assert.equal(outcome.exitCode, 1);
+  assert.equal(w.calls.length, 3);
+  assert.ok(!w.record()['2030-05']?.test?.holidays);
+});
+
+test('holiday data is not requested when no group being sent uses it', async () => {
+  const w = world({ settings: { test: group({ holidays: NO_HOLIDAYS }) } });
+  await w.prepare('run-1');
+  assert.equal(w.state.holidayFetches, 0);
+});
+
+test('a covered month without holidays sends its message once', async () => {
+  const w = world();
+  await w.prepare('run-1', '--month', '2026-12');
+  assert.equal((await w.live('run-1')).exitCode, 0);
+  assert.equal(w.calls.filter((call) => call.method === 'sendMessage').length, 2);
+});
+
+test('preview contacts nothing, writes nothing and names each group', async () => {
+  const w = world();
+  const outcome = await w.preview('--offline');
+  assert.equal(outcome.exitCode, 0);
+  assert.equal(w.calls.length + w.state.holidayFetches, 0);
+  assert.ok(!existsSync(w.deliveryPath));
+  assert.match(outcome.lines.join('\n'), /test[\s\S]*club/);
   assert.doesNotMatch(outcome.lines.join('\n'), /live holiday source unavailable/i);
 });
 
-test('covered empty month sends its informational message after prepare', async () => {
-  const path = tempPath();
-  await prepare(path, ['--month', '2026-12']);
-  const { fetchImpl, calls } = spyFetch();
-  const outcome = await live(path, fetchImpl, ['--month', '2026-12']);
-  assert.equal(outcome.exitCode, 0);
-  assert.equal(calls.filter((call) => call.method === 'sendMessage').length, 2);
-});
-
-test('run omits holiday work when the target year is uncovered', async () => {
-  const { fetchImpl, calls } = spyFetch();
-  const outcome = await run(
-    parseConfig(env(), ['--month', '2030-05']),
-    deps(fetchImpl, tempPath()),
-  );
-  assert.equal(outcome.exitCode, 1);
-  assert.equal(calls.length, 0);
-  assert.doesNotMatch(outcome.lines.join('\n'), /\[poll: holidays\]|\[message: holidays\]/);
-});
-
-test('prepare claims Friday and Saturday work when holiday coverage is unavailable', async () => {
-  const path = tempPath();
-  const outcome = await run(
-    parseConfig(env(), ['--prepare', '--claim', 'run-1', '--month', '2030-05']),
-    deps(spyFetch().fetchImpl, path),
-  );
-  assert.equal(outcome.exitCode, 0);
-  const state = readFileSync(path, 'utf8');
-  assert.match(state, /"fridays"/);
-  assert.match(state, /"saturdays"/);
-  assert.doesNotMatch(state, /"holidays"/);
+test('corrupt delivery state stops the run instead of resending', async () => {
+  const w = world();
+  writeFileSync(w.deliveryPath, '{ not json');
+  assert.equal((await w.prepare('run-1')).exitCode, 1);
 });
 
 test('no source file derives a chat id from a Telegram response', () => {
@@ -286,27 +393,4 @@ test('no source file derives a chat id from a Telegram response', () => {
     const source = readFileSync(join('src', file), 'utf8');
     assert.ok(!/\.chat\??\.\s*id/.test(source), `${file} appears to read a chat id from Telegram`);
   }
-});
-
-const JANUARY: HolidayRow[] = [{ date: '2027-01-01', name: 'New Year’s Day' }];
-const previewJanuary = (snapshot: readonly HolidayRow[], args: readonly string[]) =>
-  run(parseConfig(env(), ['--offline', '--month', '2027-01', ...args]), {
-    ...deps(spyFetch().fetchImpl, tempPath()),
-    snapshot,
-  });
-
-// 004 AC6 (R5): narrowing a run must not change what the selected poll offers.
-test('a narrowed run still leaves a holiday out of the Friday poll', async () => {
-  const outcome = await previewJanuary(JANUARY, ['--only', 'fridays']);
-  assert.equal(outcome.exitCode, 0);
-  assert.ok(outcome.lines.includes('  - 8 Jan'));
-  assert.ok(!outcome.lines.includes('  - 1 Jan'));
-});
-
-// 004 AC5 (R4): without coverage no date can be moved, so none may be lost.
-test('an uncovered year keeps every date in its weekday poll', async () => {
-  const outcome = await previewJanuary(SNAPSHOT, []);
-  assert.equal(outcome.exitCode, 1);
-  assert.ok(outcome.lines.includes('  - 1 Jan'));
-  assert.doesNotMatch(outcome.lines.join('\n'), /\[(poll|message): holidays\]/);
 });

@@ -38,11 +38,11 @@ do not run `--live` locally during normal testing.
 | `--prepare --claim ID` | Build all payloads and write pre-send claims |
 | `--live --claim ID` | Deliver only claims owned by the same ID |
 | `--month YYYY-MM` | Override the target month |
-| `--only fridays,saturdays,sundays,holidays` | Narrow poll kinds |
+| `--only fridays,week-1,holidays` | Narrow poll kinds |
+| `--scheduled` | With `--prepare`: only groups whose send day has come |
 | `--to test,club` | Narrow configured destination aliases |
 | `--force` | In prepare mode only, explicitly replace selected state |
 | `--offline` | Use the committed holiday snapshot without a live fetch |
-| `--slots "10am-12pm,7-9pm"` | Override Saturday slots |
 
 Unknown, repeated, missing, and empty flags are rejected before network
 activity. `--force` should be used only after inspecting the selected group and
@@ -66,36 +66,55 @@ TELEGRAM_DESTINATIONS='test=-1001234567890' node src/main.ts --month 2026-11 --o
 No token is required. Omit `--offline` to exercise data.gov.sg without
 contacting Telegram.
 
+## Group settings
+
+`settings/groups.json` maps each alias to its send day (1-28), style, selected
+weekdays, and holiday setting. README.md describes every field. The file is
+validated as a whole: one invalid group stops the run before any claim, with a
+message naming the group, the day, the count and the maximum.
+
+A group needs both a chat ID in `TELEGRAM_DESTINATIONS` and an entry here. A chat ID
+without settings is logged and sent nothing. Settings without a chat ID fail the
+run once that group is due, while other groups are still sent.
+
 ## Poll output
 
-Scheduled runs execute at 09:17 `Asia/Singapore` on the 25th and target the
-following month. Polls are non-anonymous and multi-select.
+Polls are non-anonymous and multi-select, and end with `cmi` so a member who cannot
+make any session is distinguishable from one who has not voted.
 
-| Poll | Question | Example option |
-|---|---|---|
-| Fridays | `Friday TT Sessions @ marymount/bishan/northeast/tampines, 7-10pm` | `4 Sep` |
-| Saturdays | `Saturday TT Sessions @ marymount/bishan/central/northeast` | `5 Sep, 10am-12pm` |
-| Sundays | `Sunday TT Sessions @ MOE Evans, 5-7pm` | `6 Sep` |
-| Holidays | `Public Holiday TT Sessions` | `15 Sep, AM` |
+| Poll | Kind | Question | Example option |
+|---|---|---|---|
+| Monthly, one timing | `fridays` | `Friday TT Sessions @ <venue>, 7-10pm` | `4 Sep` |
+| Monthly, two timings | `saturdays` | `Saturday TT Sessions @ <venue>` | `5 Sep, 10am-12pm` |
+| Weekly | `week-1` | `TT Sessions, 5-7 Mar` | `Fri 5 Mar, 7-10pm @ <venue>` |
+| Holidays | `holidays` | `Public Holiday TT Sessions` | `15 Sep, AM` |
 
-Every poll ends with a `cmi` option, so a member who cannot make any listed
-session is distinguishable from one who has not voted yet.
+Weeks run Monday to Sunday and stop at the month's edges, so a month can have up to
+six and no date is polled in two months.
 
-The Friday and Sunday polls carry their single session time in the question, so
-their options are bare dates. The Saturday poll expands dates by configured
-slots, and the holiday poll expands each date into an `AM` and a `PM` half.
+With holidays on, a holiday is offered only in the holiday poll. A covered month
+without holidays gets an informational message. If neither source covers the year,
+every date stays in its ordinary poll and the run exits non-zero. With holidays off,
+holidays are ordinary dates and nothing is announced.
 
-The Saturday poll lets members add options. A public holiday is offered only in
-the holiday poll, whatever weekday it falls on, and is left out of the Friday,
-Saturday and Sunday polls. A covered month with zero holidays
-receives an informational message; an uncovered year omits holiday work and
-exits non-zero rather than making a false no-holidays claim.
+Of the 12 options Telegram allows, `cmi` spends one. That leaves 2 timings for a
+monthly weekday (5 x 2 + 1 = 11), 11 timings across a weekly group's days, and 2 for
+holidays. Six holidays in one month would still overflow; that group is then not
+sent, and the busiest month in the committed snapshot has five.
 
-The Bot API allows 12 options per poll, and `cmi` spends one of them. Five
-Saturdays and the two default slots produce 11. **A third slot no longer fits
-any month** — even a 4-Saturday month reaches 13 — and is rejected before
-claims or Telegram requests. A month would need six holidays, on any weekday, to
-overflow the holiday poll; the busiest month in the committed snapshot has five.
+## Scheduling
+
+The workflow runs daily at 09:17 `Asia/Singapore`, usually hours later in practice. A
+group is due from its send day to the end of the month, so a dropped run is caught up
+the next day. Polls cover the following month.
+
+A group with any entry for the target month in `state/delivered.json` is settled:
+scheduled runs, and manual runs that are neither forced nor narrowed with `--only`,
+send it nothing more. Changing its settings therefore affects the next month. While a
+settled group still has a `claimed` entry, each due day's run fails and names it.
+
+Manual runs ignore send days, refuse months already over, and leave out past dates of
+the current month.
 
 ## Holiday data ingestion
 
@@ -145,9 +164,11 @@ ingestion, not an unattended workflow mutation.
 
 The monthly workflow performs this sequence:
 
-1. Build every selected payload and write claims.
+1. Build every due group's polls, write claims, and save the finished polls to
+   `.outbox.json` on the runner.
 2. Commit and push those claims.
-3. Send only work owned by that workflow's claim ID.
+3. Send exactly those saved polls, if this workflow still owns their claims.
+   Settings merged in the meantime have no effect. A failure stops that group only.
 4. Mark each exact alias/kind delivered after Telegram success.
 5. Commit and push delivered state even when a later send fails.
 
@@ -191,15 +212,15 @@ Never use an unscoped force retry after an ambiguous result.
    state file changed.
 8. Dispatch the same month with `preview=false`. Watch the workflow order:
    prepared-claim push must succeed before **Send claimed polls** starts.
-9. In Telegram, verify exactly four items (or a no-holiday notice where
-   appropriate), named voters, multi-select, the trailing `cmi` option on every
+9. In Telegram, verify exactly the previewed items (including a no-holiday notice
+   where appropriate), named voters, multi-select, the trailing `cmi` option on every
    poll, and Saturday add-option behaviour.
 10. In GitHub, verify `state/delivered.json` contains only alias `test`, all
     expected kinds are `delivered`, and no numeric chat ID appears in the file.
 11. Dispatch the same live month again. It must report nothing to prepare/send
     and create no duplicate Telegram item.
 12. Enable the schedule only after the replay check. Add another group later by
-    appending a new alias mapping, previewing with `to=<new-alias>`, and repeating
+    appending a new alias mapping and its entry in `settings/groups.json`, previewing with `to=<new-alias>`, and repeating
     the live test for that alias before including it in scheduled runs.
 
 Also enable GitHub Actions failure notifications for the repository. A non-zero

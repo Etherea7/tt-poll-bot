@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { PollPayload } from '../src/polls.ts';
+import type { PollItem } from '../site/rules/polls.js';
 import {
   AmbiguousDeliveryError,
   callApi,
@@ -12,10 +12,12 @@ import {
 
 const TOKEN = '123456:FAKE-TEST-TOKEN-NOT-REAL';
 
-const poll: PollPayload = {
+const poll: PollItem = {
+  type: 'poll',
   kind: 'fridays',
   question: 'Friday TT Sessions',
   options: ['6 Nov', '13 Nov'],
+  sessions: [],
   isAnonymous: false,
   allowsMultipleAnswers: true,
   allowAddingOptions: false,

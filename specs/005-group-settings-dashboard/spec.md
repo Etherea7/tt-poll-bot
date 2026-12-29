@@ -240,46 +240,46 @@ Low-stakes defaults, each reversible with a small edit and no migration:
 
 ## Acceptance criteria
 
-- [ ] AC1 (R1, R2): Given the committed settings file, then it validates and
+- [x] AC1 (R1, R2): Given the committed settings file, then it validates and
   contains no chat ID or token pattern.
-- [ ] AC2 (R3-R6, R12): Given the initial settings, when `main` is built for
+- [x] AC2 (R3-R6, R12): Given the initial settings, when `main` is built for
   March 2027, then every payload deep-equals the output of the implementation
   this work started from.
-- [ ] AC3 (R7, R8): Given a weekly Fri/Sat/Sun group with holidays on, when March
+- [x] AC3 (R7, R8): Given a weekly Fri/Sat/Sun group with holidays on, when March
   2027 is built, then there are four weekly polls and one holiday poll, the
   holiday poll offers 10 and 26 Mar, and the last weekly poll offers only 27 and
   28 Mar.
-- [ ] AC4 (R7): Given a weekly Fri/Sat/Sun group with holidays off, when January
+- [x] AC4 (R7): Given a weekly Fri/Sat/Sun group with holidays off, when January
   2027 is built, then there are five polls and the first offers 1, 2 and 3 Jan.
-- [ ] AC5 (R9, R10): Given a covered month with no holidays, then a holidays-on
+- [x] AC5 (R9, R10): Given a covered month with no holidays, then a holidays-on
   group gets the message and a holidays-off group gets no holiday item.
-- [ ] AC6 (R10): Given holidays off, when March 2027 is built, then 26 Mar is in
+- [x] AC6 (R10): Given holidays off, when March 2027 is built, then 26 Mar is in
   the ordinary poll.
-- [ ] AC7 (R11): Given an uncovered year, then a due holidays-on group receives
+- [x] AC7 (R11): Given an uncovered year, then a due holidays-on group receives
   its other polls with every date and the exit code is 1.
-- [ ] AC8 (R12): Given a weekly group whose only selected day in one week is a
+- [x] AC8 (R12): Given a weekly group whose only selected day in one week is a
   holiday and holidays are on, then no poll is built for that week.
-- [ ] AC9 (R13, R15): Given 3 slots on a monthly weekday, 12 slots across a
+- [x] AC9 (R13, R15): Given 3 slots on a monthly weekday, 12 slots across a
   weekly group, or 3 holiday slots, then validation fails naming the group, the
   day or poll, the count and the maximum; 2, 11 and 2 pass.
-- [ ] AC10 (R14): Given an over-long venue, an empty slot, a repeated slot, or a
+- [x] AC10 (R14): Given an over-long venue, an empty slot, a repeated slot, or a
   group with nothing selected, then validation fails.
-- [ ] AC11 (R16): Given invalid settings or a month with six holidays and two
+- [x] AC11 (R16): Given invalid settings or a month with six holidays and two
   holiday slots, when prepare runs, then no claim is written for that group.
-- [ ] AC12 (R17, R18): Given send day 24, then the group is not processed on the
+- [x] AC12 (R17, R18): Given send day 24, then the group is not processed on the
   23rd, is processed on the 24th, and is processed on the 26th if unsettled; and
   given no due group, no fetch or state write occurs.
-- [ ] AC13 (R19): Given a group delivered in monthly style, when it is switched to
+- [x] AC13 (R19): Given a group delivered in monthly style, when it is switched to
   weekly before month end, then the next scheduled run sends it nothing; given an
   outstanding claim, the run exits 1 naming it.
-- [ ] AC14 (R20): Given the current `state/delivered.json`, then it parses
+- [x] AC14 (R20): Given the current `state/delivered.json`, then it parses
   unchanged, and new weekday and week keys parse.
-- [ ] AC15 (R21): Given settings edited between prepare and live, then the polls
+- [x] AC15 (R21): Given settings edited between prepare and live, then the polls
   sent are those built at prepare.
-- [ ] AC16 (R22, R23): Given one failing and one healthy due group, then the
+- [x] AC16 (R22, R23): Given one failing and one healthy due group, then the
   healthy group is delivered and the exit code is 1; a group without settings is
   logged and sent nothing.
-- [ ] AC17 (R24): Given a manual dispatch before a group's send day, then it
+- [x] AC17 (R24): Given a manual dispatch before a group's send day, then it
   previews by default; and `--slots` is rejected as an unknown flag.
 - [ ] AC18 (R25-R27): Given the dashboard without a token, then groups, next send
   date, delivery status and a preview are shown, and the preview equals the CLI
@@ -300,16 +300,16 @@ Low-stakes defaults, each reversible with a small edit and no migration:
   every listed topic (verified by review).
 - [ ] AC25 (R36, R39): Given an unsettled group and month, when send is used, then
   one dispatch is requested with that group, that month, preview off, force off.
-- [ ] AC26 (R37): Given today is 2027-03-15 in Singapore, then March 2027 is
+- [x] AC26 (R37): Given today is 2027-03-15 in Singapore, then March 2027 is
   selectable and February is not, and the job refuses to prepare February.
 - [ ] AC27 (R38): Given a settled pair, then the prompt appears; Cancel requests
   nothing and Yes requests one dispatch with force on. Given the pair became
   settled after the page loaded, the prompt still appears.
-- [ ] AC28 (R39): Given a group delivered in monthly style and now weekly, when an
+- [x] AC28 (R39): Given a group delivered in monthly style and now weekly, when an
   un-forced, un-narrowed manual run executes, then it sends nothing.
 - [ ] AC29 (R40, R41): Given unsaved edits or no token, then send is disabled with
   a reason; given a rejected dispatch, the error is shown and nothing is reported
   as sent.
-- [ ] AC30 (R42): Given today is 2027-03-15, when March 2027 is built, then no
+- [x] AC30 (R42): Given today is 2027-03-15, when March 2027 is built, then no
   option predates 15 Mar and the preview matches; given no remaining dates,
   nothing is sent.

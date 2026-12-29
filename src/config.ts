@@ -1,6 +1,5 @@
-import type { PollKind } from './polls.ts';
-
-export const ALL_KINDS: readonly PollKind[] = ['fridays', 'saturdays', 'sundays', 'holidays'];
+import { isItemKind } from '../site/rules/polls.js';
+import { ALIAS } from '../site/rules/settings.js';
 
 export interface Destination {
   readonly alias: string;
@@ -10,16 +9,19 @@ export interface Destination {
 export interface RunConfig {
   readonly token: string;
   readonly destinations: readonly Destination[];
+  /** True when `--to` chose the destinations, so each one must be sendable. */
+  readonly narrowedGroups: boolean;
   readonly targetMonth: string | undefined;
   readonly mode: 'preview' | 'prepare' | 'live';
   readonly claimId: string | undefined;
   readonly force: boolean;
+  /** Honour send days; a manual run ignores them. (005 R17, R24) */
+  readonly scheduled: boolean;
   readonly offline: boolean;
-  readonly kinds: readonly PollKind[];
-  readonly slots: readonly string[] | undefined;
+  /** Poll kinds to narrow to; undefined means everything the group is sent. */
+  readonly kinds: readonly string[] | undefined;
 }
 
-const ALIAS = /^[a-z][a-z0-9-]{0,31}$/;
 const GROUP_CHAT_ID = /^-\d+$/;
 const CLAIM_ID = /^[A-Za-z0-9._-]{1,100}$/;
 
@@ -46,8 +48,8 @@ function destinationsFrom(env: Record<string, string | undefined>): Destination[
 }
 
 function parseArgs(argv: readonly string[]): Record<string, string | true> {
-  const valueFlags = new Set(['month', 'only', 'slots', 'claim', 'to']);
-  const booleanFlags = new Set(['preview', 'prepare', 'live', 'force', 'offline']);
+  const valueFlags = new Set(['month', 'only', 'claim', 'to']);
+  const booleanFlags = new Set(['preview', 'prepare', 'live', 'force', 'offline', 'scheduled']);
   const parsed: Record<string, string | true> = {};
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -89,6 +91,16 @@ export function parseConfig(
     throw new Error('--claim is only valid with --prepare or --live');
   if (args.force === true && mode !== 'prepare')
     throw new Error('--force is only valid with --prepare');
+  const selections = ['month', 'only', 'to'].filter((name) => args[name] !== undefined);
+  if (mode === 'live' && selections.length > 0) {
+    throw new Error(`--${selections[0]} is not valid with --live, which sends what was prepared`);
+  }
+  if (args.scheduled === true) {
+    if (mode !== 'prepare') throw new Error('--scheduled is only valid with --prepare');
+    if (selections.length > 0 || args.force === true) {
+      throw new Error('--scheduled chooses its own groups and cannot be narrowed or forced');
+    }
+  }
 
   const token = (env.TELEGRAM_BOT_TOKEN ?? '').trim();
   if (mode === 'live' && token === '') throw new Error('TELEGRAM_BOT_TOKEN is required for --live');
@@ -99,16 +111,12 @@ export function parseConfig(
     throw new Error('--only must name at least one poll kind');
   if (only && new Set(only).size !== only.length)
     throw new Error('--only must not name a poll kind twice');
-  const unknownKind = only?.find((kind) => !ALL_KINDS.includes(kind as PollKind));
+  const unknownKind = only?.find((kind) => !isItemKind(kind));
   if (unknownKind) {
-    throw new Error(`unknown poll kind "${unknownKind}": expected ${ALL_KINDS.join(', ')}`);
+    throw new Error(
+      `unknown poll kind "${unknownKind}": expected mondays to sundays, week-1 to week-6, or holidays`,
+    );
   }
-
-  const slots =
-    typeof args.slots === 'string' ? args.slots.split(',').map((value) => value.trim()) : undefined;
-  if (slots?.some((slot) => slot === '')) throw new Error('--slots must not contain empty values');
-  if (slots && new Set(slots).size !== slots.length)
-    throw new Error('--slots must not repeat a value');
 
   const configuredDestinations = destinationsFrom(env);
   const selectedAliases =
@@ -129,12 +137,13 @@ export function parseConfig(
   return {
     token,
     destinations,
+    narrowedGroups: selectedAliases !== undefined,
     targetMonth: typeof args.month === 'string' ? args.month : undefined,
     mode,
     claimId,
     force: args.force === true,
+    scheduled: args.scheduled === true,
     offline: args.offline === true,
-    kinds: (only ?? ALL_KINDS) as PollKind[],
-    slots,
+    kinds: only,
   };
 }
