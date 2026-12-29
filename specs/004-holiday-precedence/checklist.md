@@ -1,7 +1,7 @@
 ---
 work: 004-holiday-precedence
 workflow: plan
-status: awaiting-human
+status: done
 updated: 2026-12-29
 links: { spec: spec.md, plan: null, tasks: null }
 ---
@@ -23,11 +23,8 @@ evidence. Decisions are appended, never rewritten.
 - [x] Clarification loop (evidence: one round, owner answered on 2026-12-29)
 - [x] Testable requirements and acceptance criteria (evidence: spec.md, 6 requirements, 7 criteria)
 - [x] Consistency pass (evidence: 8/8, no fixes needed; every requirement maps to a criterion)
-- [ ] Persist: commit the spec files
+- [x] Persist: commit the spec files (evidence: commit 92a4620 on local main, owner-approved)
 
 ## Handback
 
-- state: spec ready, files uncommitted in the main working tree.
-- reason: the checked-out branch is main, which is protected; committing needs the
-  owner's confirmation.
-- suggested next step: confirm the docs-only commit, then run wf-feature on 004, before 25 January 2027.
+None. Next: wf-feature on this spec, before 25 January 2027.

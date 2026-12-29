@@ -1,7 +1,7 @@
 ---
 work: 005-group-settings-dashboard
 workflow: plan
-status: awaiting-human
+status: done
 updated: 2026-12-29
 links: { spec: spec.md, plan: null, tasks: null }
 ---
@@ -25,11 +25,8 @@ evidence. Decisions are appended, never rewritten.
 - [x] Clarification loop (evidence: one round, owner answered on 2026-12-29)
 - [x] Testable requirements and acceptance criteria (evidence: spec.md, 42 requirements, 30 criteria)
 - [x] Consistency pass (evidence: 8/8, 2 fixes: R7 date-range format made exact; re-run after the manual-send addition, scheduled-only wording of R19 closed by R39; every requirement maps to a criterion)
-- [ ] Persist: commit the spec files
+- [x] Persist: commit the spec files (evidence: commit 92a4620 on local main, owner-approved)
 
 ## Handback
 
-- state: spec ready, files uncommitted in the main working tree.
-- reason: the checked-out branch is main, which is protected; committing needs the
-  owner's confirmation.
-- suggested next step: confirm the docs-only commit, then run wf-feature on 005 once 004 is merged.
+None. Next: wf-feature on this spec once 004 is merged.
