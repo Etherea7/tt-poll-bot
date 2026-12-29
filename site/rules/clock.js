@@ -1,8 +1,7 @@
-/** A calendar month. `month` is 1-based: 1 = January, 12 = December. */
-export interface YearMonth {
-  readonly year: number;
-  readonly month: number;
-}
+/**
+ * A calendar month. `month` is 1-based: 1 = January, 12 = December.
+ * @typedef {{ readonly year: number, readonly month: number }} YearMonth
+ */
 
 /**
  * The calendar date in `Asia/Singapore` at the given instant, as `YYYY-MM-DD`.
@@ -14,8 +13,11 @@ export interface YearMonth {
  *
  * `en-CA` is used because it formats as `YYYY-MM-DD`, avoiding a manual
  * reassembly of the parts.
+ *
+ * @param {Date} instant
+ * @returns {string}
  */
-export function singaporeDate(instant: Date): string {
+export function singaporeDate(instant) {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Singapore',
     year: 'numeric',
@@ -24,8 +26,12 @@ export function singaporeDate(instant: Date): string {
   }).format(instant);
 }
 
-/** Parse a `YYYY-MM` string, rejecting anything else. */
-export function parseYearMonth(value: string): YearMonth {
+/**
+ * Parse a `YYYY-MM` string, rejecting anything else.
+ * @param {string} value
+ * @returns {YearMonth}
+ */
+export function parseYearMonth(value) {
   const match = /^(\d{4})-(\d{2})$/.exec(value);
   if (!match) {
     throw new Error(`invalid month "${value}": expected YYYY-MM`);
@@ -42,8 +48,21 @@ export function parseYearMonth(value: string): YearMonth {
   return { year, month };
 }
 
-/** The calendar month immediately following the given one, rolling the year. */
-export function nextMonth(yearMonth: YearMonth): YearMonth {
+/**
+ * Render a month as `YYYY-MM`, the key used by the delivery record.
+ * @param {YearMonth} yearMonth
+ * @returns {string}
+ */
+export function monthKey({ year, month }) {
+  return `${year}-${String(month).padStart(2, '0')}`;
+}
+
+/**
+ * The calendar month immediately following the given one, rolling the year.
+ * @param {YearMonth} yearMonth
+ * @returns {YearMonth}
+ */
+export function nextMonth(yearMonth) {
   const { year, month } = yearMonth;
   return month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 };
 }
@@ -51,14 +70,14 @@ export function nextMonth(yearMonth: YearMonth): YearMonth {
 /**
  * The month the polls are about.
  *
- * Scheduled runs execute on the 25th and target the *following* month, so
- * members have notice before it begins — including when the 1st is itself a
- * public holiday. An explicit `YYYY-MM` override wins over the derived value.
+ * Scheduled runs target the *following* month, so members have notice before it
+ * begins — including when the 1st is itself a public holiday. An explicit
+ * `YYYY-MM` override wins over the derived value.
+ *
+ * @param {{ now: Date, override?: string | undefined }} options
+ * @returns {YearMonth}
  */
-export function resolveTargetMonth(options: {
-  now: Date;
-  override?: string | undefined;
-}): YearMonth {
+export function resolveTargetMonth(options) {
   const { now, override } = options;
 
   if (override !== undefined) {

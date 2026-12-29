@@ -1,0 +1,54 @@
+{
+  "main": {
+    "sendDay": 25,
+    "style": "monthly",
+    "days": {
+      "friday": {
+        "slots": ["7-10pm"],
+        "venue": "marymount/bishan/northeast/tampines",
+        "allowAddingOptions": false
+      },
+      "saturday": {
+        "slots": ["10am-12pm", "7-9pm"],
+        "venue": "marymount/bishan/central/northeast",
+        "allowAddingOptions": true
+      },
+      "sunday": {
+        "slots": ["5-7pm"],
+        "venue": "MOE Evans",
+        "allowAddingOptions": false
+      }
+    },
+    "holidays": {
+      "enabled": true,
+      "slots": ["AM", "PM"],
+      "venue": ""
+    }
+  },
+  "test": {
+    "sendDay": 25,
+    "style": "monthly",
+    "days": {
+      "friday": {
+        "slots": ["7-10pm"],
+        "venue": "marymount/bishan/northeast/tampines",
+        "allowAddingOptions": false
+      },
+      "saturday": {
+        "slots": ["10am-12pm", "7-9pm"],
+        "venue": "marymount/bishan/central/northeast",
+        "allowAddingOptions": true
+      },
+      "sunday": {
+        "slots": ["5-7pm"],
+        "venue": "MOE Evans",
+        "allowAddingOptions": false
+      }
+    },
+    "holidays": {
+      "enabled": true,
+      "slots": ["AM", "PM"],
+      "venue": ""
+    }
+  }
+}

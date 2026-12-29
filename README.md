@@ -1,16 +1,19 @@
 # tt-tele-poll — Monthly Telegram Availability Polls
 
-This project posts **four availability polls** to your Telegram group(s)
+This project posts **availability polls** to your Telegram group(s)
 automatically, once a month, without anyone having to remember to do it.
 
-On the **25th of every month**, it posts polls covering the **following** month:
+Each group has its own settings: which days it is asked about, the timings and
+venue for each day, and the day of the month its polls go out. The polls always
+cover the **following** month. There are two styles:
 
-| Poll | Asks about |
+| Style | What the group gets |
 |---|---|
-| 🏓 **Fridays** | Every Friday next month, 7-10pm |
-| 🏓 **Saturdays** | Every Saturday next month, split by time slot |
-| 🏓 **Sundays** | Every Sunday next month, MOE Evans 5-7pm |
-| 🏓 **Public Holidays** | Every Singapore public holiday next month, split into AM and PM |
+| 🏓 **Monthly** | One poll per day of the week, e.g. every Friday next month |
+| 🏓 **Weekly** | One poll per week, e.g. Fri 5, Sat 6 and Sun 7 March together |
+
+Either style can also have a separate **public holiday** poll. When it's on, a
+holiday appears only in that poll and is left out of the others.
 
 Every poll also offers a **`cmi`** option, so someone who can't make any of the
 listed dates can say so instead of leaving you guessing whether they've voted.
@@ -295,19 +298,16 @@ file is what stops it posting twice, so it must be allowed to save.
 
 > **Also: don't add branch protection rules to your main branch here.** If the
 > robot can't save its notes, the job stops rather than risking a double-post —
-> but you'd have to clean it up by hand. For a small private repo, leave branch
+> but you'd have to clean it up by hand. For a small repo like this, leave branch
 > protection off.
 
-### One more thing: keep the repository **private**
+### One more thing: the 60-day rule
 
-Go to **Settings → General**, scroll to the bottom, and confirm the repository is
-**Private**.
-
-This matters more than it sounds. GitHub **automatically switches off scheduled
-workflows in public repositories after 60 days without activity**. This job runs
-twelve times a year and otherwise sits quiet, so in a public repo it would
-silently disable itself and the polls would just stop, with no error and no
-warning. Private repos aren't subject to that rule.
+GitHub **automatically switches off scheduled workflows in public repositories after
+60 days without activity**. The robot saves its notes to the repository every time it
+sends polls, which counts as activity, so one sent month is enough to keep it alive.
+If you stop all the polls for two months, check the **Actions** tab when you restart:
+GitHub shows a button there to switch the workflow back on.
 
 ---
 
@@ -323,13 +323,13 @@ embarrass you.
    shows the exact polls it *would* send and contacts Telegram not at all.
 4. Read the output. Are the dates right? The wording?
 5. **Run it for real** — same steps, but **untick preview**. Then check the group:
-   - Do all four polls appear?
+   - Do all the polls you expect appear?
    - Can you **select more than one date**? (multi-select is on)
    - Can you see **who voted**? (deliberately not anonymous, so you know who's coming)
 6. **Run it again for the same month.** It should say `already delivered` and post
    nothing. That proves the duplicate protection works.
 7. **Only now** change `TELEGRAM_DESTINATIONS` to your real group.
-8. Leave the schedule alone — it's already on and fires on the 25th.
+8. Leave the schedule alone — it's already on, and each group is sent on its own day.
 
 ---
 
@@ -338,17 +338,53 @@ embarrass you.
 ### The schedule
 
 ```
-Every month on the 25th, at 09:17 Singapore time
+Every day at 09:17 Singapore time
 ```
 
-**Why the 25th?** So members get about a week's notice before the month starts. If
-the polls only appeared on the 1st, and the 1st happened to be a public holiday,
+Each day the robot checks whose **send day** has come. On most days that's nobody,
+and it finishes without doing anything. A group that has already had its polls for
+the month is never sent more, even if you change its settings afterwards; the
+change applies from the next month.
+
+**Which send day?** Around the 24th or 25th, so members get about a week's notice
+before the month starts. If the polls only appeared on the 1st, and the 1st happened to be a public holiday,
 nobody would have had time to plan.
 
 **Why 9:17 and not 9:00?** GitHub runs everybody's scheduled jobs at the top of
 the hour, so that window is congested. An odd minute avoids the queue. Even then,
 **GitHub may delay a scheduled run by up to a few hours** — normal, and harmless
-here, because the polls describe a month that's still six days away.
+here, because the polls describe a month that hasn't started. If GitHub skips a day
+entirely, the next day's run catches up.
+
+### Changing what a group gets
+
+Every group's settings live in [`settings/groups.json`](settings/groups.json), under
+the same nickname you used in `TELEGRAM_DESTINATIONS`:
+
+```json
+"main": {
+  "sendDay": 25,
+  "style": "monthly",
+  "days": {
+    "friday": { "slots": ["7-10pm"], "venue": "Bishan", "allowAddingOptions": false }
+  },
+  "holidays": { "enabled": true, "slots": ["AM", "PM"], "venue": "" }
+}
+```
+
+| Setting | Meaning |
+|---|---|
+| `sendDay` | Day of the month the polls go out, 1 to 28 |
+| `style` | `monthly` or `weekly` |
+| `days` | The days to ask about. Leave a day out to skip it |
+| `slots` | That day's timings |
+| `venue` | Shown after `@` in monthly and holiday polls. Use `""` for none. Weekly polls show only the day and time |
+| `allowAddingOptions` | Whether members can add their own option (monthly polls only) |
+| `holidays.enabled` | `true` for a separate public holiday poll |
+
+**Adding a group** takes two steps: add its chat ID to `TELEGRAM_DESTINATIONS`, then
+add its settings here under the same nickname. With only one of the two, that group
+is sent nothing.
 
 ### The "claim first, then send" system
 
@@ -426,7 +462,7 @@ Useful for testing, for seeing next month early, or for recovering from a failur
 | **Use workflow from** | Leave as `main` | Which version of the code to run |
 | **Target month (YYYY-MM)** | Usually **leave blank** | Blank = next month, worked out automatically. Type `2026-11` to force one. |
 | **Render without contacting Telegram** | ☑️ **ticked by default** | **The safety catch.** Ticked = dry run, shows the polls, sends nothing. **Untick to actually post.** |
-| **Comma-separated subset** | Usually **leave blank** | Blank = all four polls. Valid words: `fridays`, `saturdays`, `sundays`, `holidays`. |
+| **Comma-separated subset** | Usually **leave blank** | Blank = all of the group's polls. Valid words: `mondays` to `sundays`, `week-1` to `week-6`, `holidays`. |
 | **Comma-separated destination aliases** | Usually **leave blank** | Blank = every group. Type a nickname from `TELEGRAM_DESTINATIONS` (e.g. `test`) to send to just that one. |
 | **Explicitly replace existing delivery state** | ☐ **leave unticked** | Emergency override — see the warning below. |
 
@@ -441,8 +477,8 @@ Useful for testing, for seeing next month early, or for recovering from a failur
 > — including entries already marked *delivered*. **It can cause a duplicate
 > post.** Only use it when you have checked the group with your own eyes and know
 > what you want to happen. It is an override for a human who has already
-> investigated, not a "try again" button. For ordinary recovery, leave it
-> unticked — a plain re-run already sends only what's missing.
+> investigated, not a "try again" button. See
+> [Recovering from a stuck claim](#recovering-from-a-stuck-claim).
 
 ### Common things you might want to do
 
@@ -452,11 +488,10 @@ Useful for testing, for seeing next month early, or for recovering from a failur
 | Check a specific month | `2026-11` | ☑️ | *blank* | *blank* | ☐ |
 | Actually post next month now | *blank* | ☐ **off** | *blank* | *blank* | ☐ |
 | Post to only the test group | *blank* | ☐ off | *blank* | `test` | ☐ |
-| Re-run after a partial failure | *same month* | ☐ off | *blank* | *blank* | ☐ |
 | Send only the holidays poll | *same month* | ☐ off | `holidays` | *blank* | ☐ |
 
-Note the fifth row: ordinary recovery needs **no** override. The notes file already
-knows what landed, so a plain re-run sends only what's missing.
+A manual run ignores send days. It can't send a month that is already over, and for
+the current month it leaves out dates that have passed.
 
 ---
 
@@ -607,8 +642,8 @@ prefixed `Bad Request:` or `Forbidden:`. Match on the number and general sense.)
 If you see either of these:
 
 ```
-delivery preparation blocked by an existing claim; operator recovery is required
-delivery blocked: every destination/kind must be prepared by this claim id
+main: fridays for 2027-02 may or may not have been sent. Check the group…
+delivery blocked: …
 ```
 
 …then a previous run claimed some polls and never finished cleanly, so the robot
@@ -622,7 +657,8 @@ than risk a duplicate. This needs a person. Do this:
    with **"Explicitly replace existing delivery state"** ticked *after* narrowing
    with the subset/alias fields so it can't touch anything else.
 3. **If the polls are NOT there:** it's safe to re-send. Re-run with **"Explicitly
-   replace existing delivery state"** ticked.
+   replace existing delivery state"** ticked, and fill in the subset and alias fields
+   with exactly the group and polls named in the message.
 4. **If you're unsure — stop and ask.** An unnecessary duplicate annoys everyone;
    a missing poll is easy to fix later.
 
@@ -642,26 +678,25 @@ Only two realistic causes:
    inputs in the Actions tab.
 2. **The notes aren't saving.** See the entry above, and check Step 4c.
 
-### "The scheduled run didn't happen on the 25th"
+### "The polls didn't go out on the send day"
 
 - **Give it a few hours.** GitHub delays scheduled jobs under load.
-- **Check the repo is still private** and has had activity — see the 60-day
-  auto-disable in Step 4.
+- **Check the repo has had activity** — see the 60-day auto-disable in Step 4.
 - **Check Actions isn't disabled** — Settings → Actions → General.
 - Worst case, just [run it manually](#running-the-polls-manually).
 
-### A note on time slots
+### A note on timings
 
-Saturday options are every **date × every time slot**, and Telegram caps a poll at
-**12 options**. The `cmi` option spends one of those twelve. Five Saturdays × two
-slots + `cmi` = 11, which fits.
+Telegram caps a poll at **12 options**, and `cmi` always uses one, so 11 are left:
 
-A **third time slot no longer fits any month**: even a four-Saturday month reaches
-4 × 3 + `cmi` = 13. Two slots is now the practical maximum.
+| Poll | What fits |
+|---|---|
+| Monthly, one day of the week | **2 timings.** Some months have five of a day, and 5 × 2 + `cmi` = 11 |
+| Weekly | **11 timings in total** across the days you choose |
+| Public holidays | **2 timings**, which covers up to five holidays in a month |
 
-When that happens the job **refuses to send anything** rather than quietly dropping
-sessions off the end, and tells you the numbers. Fixing it means fewer slots or
-splitting the poll — a developer change, see [`docs/USAGE.md`](docs/USAGE.md).
+Settings over these limits are rejected with a message naming the group and the day,
+and nothing is sent to that group.
 
 ---
 
@@ -670,7 +705,8 @@ splitting the poll — a developer change, see [`docs/USAGE.md`](docs/USAGE.md).
 ### ✅ Completely safe
 
 - Running with **preview ticked**, as often as you like. It cannot post.
-- Re-running a failed run *without* the replace-state override.
+- Re-running a failed run *without* the replace-state override. At worst it stops
+  and tells you what to check.
 - Previewing any month, past or future.
 - Reading and sharing logs. The token is protected twice: GitHub replaces any
   registered secret with `***`, and the code strips the token out of its own error
@@ -687,7 +723,8 @@ splitting the poll — a developer change, see [`docs/USAGE.md`](docs/USAGE.md).
   looking in the Telegram group. It can cause a duplicate post.
 - **Never** put the bot token in a file, commit, issue, message, or screenshot. It
   belongs in exactly one place: the GitHub Actions secret.
-- **Never** make this repository public while the schedule is live.
+- **Never** commit a chat ID or anyone's name. This repository is public, so
+  everything in it can be read by anyone.
 - **Never** hand-edit `state/delivered.json` casually — it is the only thing
   standing between you and a duplicate post.
 
@@ -729,12 +766,12 @@ The CLI has three mutually exclusive modes. `--preview` is the default.
 | `--preview` | Render only; issues no Telegram request. Needs no token. |
 | `--prepare --claim <id>` | Write delivery claims for this claim id |
 | `--live --claim <id>` | Send only what this claim id durably claimed |
-| `--month YYYY-MM` | Override the target month |
-| `--only fridays,saturdays,sundays,holidays` | Restrict poll kinds |
+| `--month YYYY-MM` | Override the target month. Not valid with `--live`. |
+| `--only fridays,week-1,holidays` | Restrict poll kinds |
+| `--scheduled` | Prepare only groups whose send day has come. Used by the daily run. |
 | `--to <alias,…>` | Restrict destinations by alias |
 | `--force` | Replace existing state. **Only valid with `--prepare`.** |
 | `--offline` | Skip the live holiday fetch, use the committed snapshot |
-| `--slots "10am-12pm,7-9pm"` | Override the Saturday time slots |
 
 Unknown flags, duplicate flags, and value flags without a value are all rejected
 before anything runs.

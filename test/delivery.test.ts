@@ -14,6 +14,8 @@ import {
 } from '../src/delivery.ts';
 
 const ALL = ['fridays', 'saturdays', 'sundays', 'holidays'] as const;
+const targets = (aliases: readonly string[], kinds: readonly string[]) =>
+  aliases.flatMap((alias) => kinds.map((kind) => ({ alias, kind })));
 const tempPath = (name: string) => join(mkdtempSync(join(tmpdir(), 'ttpoll-')), name);
 
 // AC1 (R1, R2): committed state contains only aliases and independently tracks
@@ -40,9 +42,9 @@ test('parseDeliveryRecord rejects malformed state and chat ids masquerading as a
   assert.throws(
     () =>
       parseDeliveryRecord({
-        '2026-09': { test: { mondays: { status: 'claimed', claimId: 'r' } } },
+        '2026-09': { test: { roster: { status: 'claimed', claimId: 'r' } } },
       }),
-    /mondays/i,
+    /roster/i,
   );
   assert.throws(
     () =>
@@ -72,21 +74,32 @@ test('loadDeliveryRecord treats a missing file as empty and rejects a corrupt on
 
 test('prepareClaims creates independently owned claims and preserves delivered work', () => {
   // Four poll kinds across two destinations.
-  const prepared = prepareClaims({}, '2026-11', ['test', 'club'], ALL, 'run-1', false);
+  const prepared = prepareClaims({}, '2026-11', targets(['test', 'club'], ALL), 'run-1', false);
   assert.equal(prepared.claimed.length, 8);
   const delivered = markDelivered(prepared.record, '2026-11', 'test', 'fridays', 'run-1');
-  const second = prepareClaims(delivered, '2026-11', ['test', 'club'], ALL, 'run-2', false);
+  const second = prepareClaims(
+    delivered,
+    '2026-11',
+    targets(['test', 'club'], ALL),
+    'run-2',
+    false,
+  );
   assert.equal(second.record['2026-11']?.test?.fridays?.status, 'delivered');
   assert.equal(second.blocked.length, 7);
 });
 
 test('a blocked prepare leaves every sibling claim unchanged', () => {
-  const initial = prepareClaims({}, '2026-11', ['test'], ['fridays'], 'run-1', false).record;
+  const initial = prepareClaims(
+    {},
+    '2026-11',
+    targets(['test'], ['fridays']),
+    'run-1',
+    false,
+  ).record;
   const attempted = prepareClaims(
     initial,
     '2026-11',
-    ['test', 'club'],
-    ['fridays'],
+    targets(['test', 'club'], ['fridays']),
     'run-2',
     false,
   );
@@ -96,9 +109,15 @@ test('a blocked prepare leaves every sibling claim unchanged', () => {
 });
 
 test('force explicitly reclaims delivered work during preparation', () => {
-  const claimed = prepareClaims({}, '2026-11', ['test'], ['fridays'], 'run-1', false).record;
+  const claimed = prepareClaims(
+    {},
+    '2026-11',
+    targets(['test'], ['fridays']),
+    'run-1',
+    false,
+  ).record;
   const delivered = markDelivered(claimed, '2026-11', 'test', 'fridays', 'run-1');
-  const forced = prepareClaims(delivered, '2026-11', ['test'], ['fridays'], 'run-2', true);
+  const forced = prepareClaims(delivered, '2026-11', targets(['test'], ['fridays']), 'run-2', true);
   assert.deepEqual(forced.claimed, [{ alias: 'test', kind: 'fridays' }]);
   assert.deepEqual(forced.record['2026-11']?.test?.fridays, {
     status: 'claimed',
@@ -109,9 +128,9 @@ test('force explicitly reclaims delivered work during preparation', () => {
 // AC3 (R4): an added alias has no historic state and remains eligible even
 // when existing aliases already delivered the whole month.
 test('prepareClaims leaves a newly configured alias eligible', () => {
-  let record = prepareClaims({}, '2026-11', ['test'], ALL, 'run-1', false).record;
+  let record = prepareClaims({}, '2026-11', targets(['test'], ALL), 'run-1', false).record;
   for (const kind of ALL) record = markDelivered(record, '2026-11', 'test', kind, 'run-1');
-  const prepared = prepareClaims(record, '2026-11', ['test', 'club'], ALL, 'run-2', false);
+  const prepared = prepareClaims(record, '2026-11', targets(['test', 'club'], ALL), 'run-2', false);
   assert.deepEqual(
     prepared.claimed,
     ALL.map((kind) => ({ alias: 'club', kind })),
@@ -119,12 +138,27 @@ test('prepareClaims leaves a newly configured alias eligible', () => {
 });
 
 test('claimsForRun permits only the owning run and markDelivered is idempotent', () => {
-  const prepared = prepareClaims({}, '2026-11', ['test'], ['fridays'], 'run-1', false).record;
-  assert.deepEqual(claimsForRun(prepared, '2026-11', ['test'], ['fridays'], 'run-2'), {
+  const prepared = prepareClaims(
+    {},
+    '2026-11',
+    targets(['test'], ['fridays']),
+    'run-1',
+    false,
+  ).record;
+  assert.deepEqual(claimsForRun(prepared, '2026-11', targets(['test'], ['fridays']), 'run-2'), {
     sendable: [],
     blocked: [{ alias: 'test', kind: 'fridays' }],
     missing: [],
   });
   const delivered = markDelivered(prepared, '2026-11', 'test', 'fridays', 'run-1');
   assert.deepEqual(markDelivered(delivered, '2026-11', 'test', 'fridays', 'run-1'), delivered);
+});
+
+// 005 AC14 (R20): the live record predates week keys and must keep working.
+test('the committed record and the new weekday and week keys all parse', () => {
+  const committed = JSON.parse(readFileSync('state/delivered.json', 'utf8')) as unknown;
+  assert.deepEqual(parseDeliveryRecord(committed), committed);
+  const entry = { status: 'delivered', claimId: 'run-1' };
+  const record = { '2027-02': { club: { mondays: entry, 'week-1': entry, 'week-6': entry } } };
+  assert.deepEqual(parseDeliveryRecord(record), record);
 });

@@ -1,9 +1,9 @@
 ---
 work: 005-group-settings-dashboard
-workflow: plan
-status: done
-updated: 2026-12-29
-links: { spec: spec.md, plan: null, tasks: null }
+workflow: new-feature
+status: awaiting-human
+updated: 2026-12-30
+links: { spec: spec.md, plan: plan.md, tasks: tasks.md }
 ---
 
 # Checklist — Per-group poll settings and dashboard
@@ -18,6 +18,16 @@ evidence. Decisions are appended, never rewritten.
   fix can ship before the 25 January 2027 run. 005 builds on 004.
 - 2026-12-29 The owner added the on-demand send (R36-R42) after the first pass.
 - 2026-12-29 The owner approved committing the spec folders to local main.
+- 2026-12-30 Built in two merges: A, the settings, poll rules and daily job; B, the
+  dashboard. 006 vote collection goes between them so February's votes are caught.
+- 2026-12-30 Prepare hands finished polls to live through a gitignored
+  `.outbox.json` rather than rebuilding them (R21).
+
+## Worktree
+
+- path: C:/Users/65876/Documents/tt-tele-poll/.worktrees/005-group-settings-dashboard
+- branch: feature/005-group-settings-dashboard
+- base branch: main (protected), base commit 64ee14b
 
 ## Steps
 
@@ -27,6 +37,22 @@ evidence. Decisions are appended, never rewritten.
 - [x] Consistency pass (evidence: 8/8, 2 fixes: R7 date-range format made exact; re-run after the manual-send addition, scheduled-only wording of R19 closed by R39; every requirement maps to a criterion)
 - [x] Persist: commit the spec files (evidence: commit 92a4620 on local main, owner-approved)
 
+### Increment A: settings, poll rules, daily job
+
+- [x] Move date and wording rules to site/rules (evidence: 110 tests pass)
+- [x] Observe failing tests (evidence: 19 rule tests, then 24 job tests, failed first)
+- [x] Implement (evidence: `npm test` 121 pass, 0 fail; lint and typecheck exit 0)
+- [x] `main` output unchanged (evidence: test/fixtures/main-before-005.json, three months)
+- [x] Dry scheduled run on the real delivery record sends nothing (evidence: exit 0,
+  both groups already delivered for 2027-01, state unchanged)
+- [x] README, docs/USAGE.md, AGENTS.md updated
+- [ ] Merge increment A into main
+
+### Increment B: dashboard
+
+- [ ] R25-R34, R36, R38, R40, R41 and the dashboard part of R35
+
 ## Handback
 
-None. Next: wf-feature on this spec once 004 is merged.
+- state: increment A complete on the feature branch.
+- next step: the owner confirms merging it into main and pushing. Then 006 collection.

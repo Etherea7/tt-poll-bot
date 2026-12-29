@@ -1,0 +1,142 @@
+{
+  "2027-03": {
+    "polls": [
+      {
+        "kind": "fridays",
+        "question": "Friday TT Sessions @ marymount/bishan/northeast/tampines, 7-10pm",
+        "options": ["5 Mar", "12 Mar", "19 Mar", "cmi"],
+        "isAnonymous": false,
+        "allowsMultipleAnswers": true,
+        "allowAddingOptions": false
+      },
+      {
+        "kind": "saturdays",
+        "question": "Saturday TT Sessions @ marymount/bishan/central/northeast",
+        "options": [
+          "6 Mar, 10am-12pm",
+          "6 Mar, 7-9pm",
+          "13 Mar, 10am-12pm",
+          "13 Mar, 7-9pm",
+          "20 Mar, 10am-12pm",
+          "20 Mar, 7-9pm",
+          "27 Mar, 10am-12pm",
+          "27 Mar, 7-9pm",
+          "cmi"
+        ],
+        "isAnonymous": false,
+        "allowsMultipleAnswers": true,
+        "allowAddingOptions": true
+      },
+      {
+        "kind": "sundays",
+        "question": "Sunday TT Sessions @ MOE Evans, 5-7pm",
+        "options": ["7 Mar", "14 Mar", "21 Mar", "28 Mar", "cmi"],
+        "isAnonymous": false,
+        "allowsMultipleAnswers": true,
+        "allowAddingOptions": false
+      },
+      {
+        "kind": "holidays",
+        "question": "Public Holiday TT Sessions",
+        "options": ["10 Mar, AM", "10 Mar, PM", "26 Mar, AM", "26 Mar, PM", "cmi"],
+        "isAnonymous": false,
+        "allowsMultipleAnswers": true,
+        "allowAddingOptions": false
+      }
+    ],
+    "messages": []
+  },
+  "2027-01": {
+    "polls": [
+      {
+        "kind": "fridays",
+        "question": "Friday TT Sessions @ marymount/bishan/northeast/tampines, 7-10pm",
+        "options": ["8 Jan", "15 Jan", "22 Jan", "29 Jan", "cmi"],
+        "isAnonymous": false,
+        "allowsMultipleAnswers": true,
+        "allowAddingOptions": false
+      },
+      {
+        "kind": "saturdays",
+        "question": "Saturday TT Sessions @ marymount/bishan/central/northeast",
+        "options": [
+          "2 Jan, 10am-12pm",
+          "2 Jan, 7-9pm",
+          "9 Jan, 10am-12pm",
+          "9 Jan, 7-9pm",
+          "16 Jan, 10am-12pm",
+          "16 Jan, 7-9pm",
+          "23 Jan, 10am-12pm",
+          "23 Jan, 7-9pm",
+          "30 Jan, 10am-12pm",
+          "30 Jan, 7-9pm",
+          "cmi"
+        ],
+        "isAnonymous": false,
+        "allowsMultipleAnswers": true,
+        "allowAddingOptions": true
+      },
+      {
+        "kind": "sundays",
+        "question": "Sunday TT Sessions @ MOE Evans, 5-7pm",
+        "options": ["3 Jan", "10 Jan", "17 Jan", "24 Jan", "31 Jan", "cmi"],
+        "isAnonymous": false,
+        "allowsMultipleAnswers": true,
+        "allowAddingOptions": false
+      },
+      {
+        "kind": "holidays",
+        "question": "Public Holiday TT Sessions",
+        "options": ["1 Jan, AM", "1 Jan, PM", "cmi"],
+        "isAnonymous": false,
+        "allowsMultipleAnswers": true,
+        "allowAddingOptions": false
+      }
+    ],
+    "messages": []
+  },
+  "2026-09": {
+    "polls": [
+      {
+        "kind": "fridays",
+        "question": "Friday TT Sessions @ marymount/bishan/northeast/tampines, 7-10pm",
+        "options": ["4 Sep", "11 Sep", "18 Sep", "25 Sep", "cmi"],
+        "isAnonymous": false,
+        "allowsMultipleAnswers": true,
+        "allowAddingOptions": false
+      },
+      {
+        "kind": "saturdays",
+        "question": "Saturday TT Sessions @ marymount/bishan/central/northeast",
+        "options": [
+          "5 Sep, 10am-12pm",
+          "5 Sep, 7-9pm",
+          "12 Sep, 10am-12pm",
+          "12 Sep, 7-9pm",
+          "19 Sep, 10am-12pm",
+          "19 Sep, 7-9pm",
+          "26 Sep, 10am-12pm",
+          "26 Sep, 7-9pm",
+          "cmi"
+        ],
+        "isAnonymous": false,
+        "allowsMultipleAnswers": true,
+        "allowAddingOptions": true
+      },
+      {
+        "kind": "sundays",
+        "question": "Sunday TT Sessions @ MOE Evans, 5-7pm",
+        "options": ["6 Sep", "13 Sep", "20 Sep", "27 Sep", "cmi"],
+        "isAnonymous": false,
+        "allowsMultipleAnswers": true,
+        "allowAddingOptions": false
+      }
+    ],
+    "messages": [
+      {
+        "kind": "holidays",
+        "text": "No public holidays in September 2026."
+      }
+    ]
+  }
+}

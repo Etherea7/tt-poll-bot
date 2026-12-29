@@ -2,13 +2,15 @@
 
 Constitution: [docs/CONSTITUTION.md](docs/CONSTITUTION.md) — read it; it binds.
 
-Monthly Telegram availability polls. On the 25th of each month the job posts
-four polls to configured Telegram groups covering the **following** month's
-Fridays, Saturdays, Sundays, and Singapore public holidays.
+Monthly Telegram availability polls. A daily job posts each group's polls for the
+**following** month once that group's send day arrives. Days, timings, venues,
+monthly or weekly style, and a separate holiday poll are per-group settings in
+`settings/groups.json`.
 
 The behavioural source of truth is
 [`specs/001-monthly-telegram-polls/spec.md`](specs/001-monthly-telegram-polls/spec.md)
-(R1–R33, AC1–AC33). Cite requirement IDs in commits and PRs.
+(R1–R33, AC1–AC33), as amended by `specs/004-holiday-precedence/` and
+`specs/005-group-settings-dashboard/`. Cite requirement IDs in commits and PRs.
 
 ## Commands
 
@@ -47,20 +49,21 @@ typechecker only and is configured `noEmit`; it must never produce output.
    parameter properties, import aliases, decorators. Use `const` objects with
    union types instead of enums.
 4. **Relative imports need explicit `.ts` extensions** — `import { x } from
-   './calendar.ts'`. This is Node ESM resolution, not a style preference.
+   './config.ts'`. This is Node ESM resolution, not a style preference.
+5. **`site/rules/` is plain `.js` with JSDoc types**, because the browser loads the
+   same files as the job and there is no build step. `tsc` checks them. Keep them
+   free of Node APIs, and never copy a rule into `src/` or the page (005 R29).
 
 ## Domain constraints — verified, do not re-derive
 
 - **Telegram poll options: 1–12.** Minimum dropped to 1 in Bot API 7.0; maximum
   raised to 12 in Bot API 9.1. A single-holiday month polls normally. The
   ceiling of 12 is *why* the date sets ship as separate polls rather than one.
-  Four polls now go out — Fridays, Saturdays, Sundays, holidays (R42) — and
-  every one of them spends an option on the shared `cmi` answer (R43). Worst
-  observed case is 11 (5 Saturdays x 2 slots + `cmi`). A third Saturday slot
-  reaches 13 in *any* month and is refused (R41); holidays render AM/PM (R46),
-  so six holidays in one month, on any weekday, would also overflow.
-- **Holidays take precedence over weekday polls** (004 R1, R2). A holiday on a
-  Friday, Saturday or Sunday is offered only in the holiday poll. The
+  Every poll spends an option on the shared `cmi` answer (001 R43), leaving 2
+  timings per monthly weekday, 11 across a weekly group's days, and 2 for holidays
+  (005 R13). Six holidays in one month would still overflow and is refused.
+- **Holidays take precedence over ordinary polls** (004 R1, R2; 005 R8) in groups
+  with holidays on: a holiday is offered only in the holiday poll. The
   no-holidays message is sent only when the month truly has none.
 - **Poll text limits:** question ≤ 300 chars, each option ≤ 100 chars.
 - **Polls are non-anonymous and multi-select** (`is_anonymous: false`,
@@ -76,7 +79,7 @@ typechecker only and is configured `noEmit`; it must never produce output.
   per 10 seconds, so space API calls by at least 5 seconds and bound every
   request with a timeout. Both endpoints answer **201**, so check `response.ok`,
   never `status === 200`. A committed snapshot (`data/holidays.json`) is the
-  fallback; the live source must never block the Friday and Saturday polls.
+  fallback; the live source must never block the ordinary polls.
 - **Observed holidays come from the dataset, never derived.** MOM marks them
   `(Observed)` and the substitute is not always the following Monday — in 2022
   Labour Day's substitute was a Tuesday because the Monday was already Hari
@@ -126,6 +129,11 @@ typechecker only and is configured `noEmit`; it must never produce output.
   a workflow claim ID. A live run may send only its durably pushed claims.
   Stale claims require inspection and destination/kind-scoped recovery; never
   reduce state to a month/kind list or auto-retry an ambiguous claim.
+- **Any entry settles a group for that month** (005 R19). Never compare kinds to
+  decide what is left: a monthly-to-weekly switch would send a second set.
+- **`--live` sends the outbox, never a rebuild** (005 R21). The claim push can rebase
+  onto new settings between the two steps.
+- The repository is **public**. Nothing personal may be committed or logged here.
 - Prefer pure functions with no I/O for calendar and poll-building logic; keep
   `fetch` confined to the holiday source and the Telegram client so the rest
   stays trivially testable.

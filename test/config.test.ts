@@ -50,8 +50,7 @@ test('parseConfig rejects malformed flag grammar', () => {
     ['--month'],
     ['--only'],
     ['--only', ''],
-    ['--slots'],
-    ['--slots', ''],
+    ['--slots', '10am-12pm'],
     ['--month', '2026-05', '--month', '2026-06'],
     ['--live', '--live'],
     ['--force', 'unexpected'],
@@ -98,4 +97,26 @@ test('parseConfig rejects invalid or duplicate destination aliases', () => {
       destinations,
     );
   }
+});
+
+// 005 R17, R21, R24: live sends what was prepared, so it takes no selection,
+// and a scheduled run decides its own selection.
+test('parseConfig rejects selections that a mode would have to ignore', () => {
+  const claim = ['--claim', 'run-1'];
+  for (const argv of [
+    ['--live', ...claim, '--month', '2027-02'],
+    ['--live', ...claim, '--only', 'fridays'],
+    ['--live', ...claim, '--to', 'club'],
+    ['--scheduled'],
+    ['--prepare', ...claim, '--scheduled', '--force'],
+    ['--prepare', ...claim, '--scheduled', '--month', '2027-02'],
+    ['--prepare', ...claim, '--scheduled', '--to', 'club'],
+    ['--only', 'roster'],
+    ['--only', 'fridays,fridays'],
+    ['--to', 'club', '--claim', 'bad claim'],
+  ]) {
+    assert.throws(() => hardened(argv), Error, argv.join(' '));
+  }
+  assert.doesNotThrow(() => hardened(['--prepare', ...claim, '--scheduled']));
+  assert.doesNotThrow(() => hardened(['--only', 'week-2,mondays']));
 });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { nextMonth, resolveTargetMonth, singaporeDate } from '../src/clock.ts';
+import { nextMonth, resolveTargetMonth, singaporeDate } from '../site/rules/clock.js';
 
 // AC1 (R1): a scheduled run on the 25th targets the following month.
 test('resolveTargetMonth derives the month after the run date', () => {
