@@ -124,7 +124,7 @@ function groupProblems(group) {
         ...lengthProblems(
           label,
           '',
-          slots.map((slot) => weeklyOption(weekday, LONGEST_DATE, slot, venue)),
+          slots.map((slot) => weeklyOption(weekday, LONGEST_DATE, slot)),
         ),
       );
     } else {

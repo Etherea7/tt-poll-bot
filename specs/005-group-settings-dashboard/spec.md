@@ -76,7 +76,7 @@ grouped by weekday or by week, and whether holidays get their own poll.
 - R7. Weekly style SHALL produce one poll per week that has at least one
   remaining date, with the question `TT Sessions, 5-7 Mar` naming the
   first and last dates offered (or `TT Sessions, 5 Mar` for a single date), and options of the
-  form `Fri 5 Mar, 7-10pm`, then ` @ <venue>` if a venue is set.
+  form `Fri 5 Mar, 7-10pm`. Weekly polls SHALL NOT show a venue.
 - R8. WHEN a group's holiday setting is on and holiday data covers the month,
   every holiday date SHALL appear only in that group's holiday poll, titled
   `Public Holiday TT Sessions`, then ` @ <venue>` if a venue is set, and in none
@@ -225,6 +225,7 @@ Low-stakes defaults, each reversible with a small edit and no migration:
   review; presentation).
 - 2026-12-29 Question and option wording in R5-R7 (provisional - default adopted,
   revisit on review; wording). It reproduces today's text for `main`.
+- 2026-12-30 Weekly polls show day and time only, no venue, for now (owner).
 - 2026-12-29 New groups start with send day 24, about a week before the new month
   (provisional - default adopted, revisit on review; editable default).
 - 2026-12-29 The no-holidays message is kept while holidays are on (provisional -

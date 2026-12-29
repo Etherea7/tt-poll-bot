@@ -51,7 +51,7 @@ test('unusable text and empty selections are rejected', () => {
   assert.match(
     problems({
       style: 'weekly',
-      days: { friday: { ...day(), venue: 'x'.repeat(95) } },
+      days: { friday: { ...day(), slots: ['x'.repeat(95)] } },
     }).join(),
     /100/,
   );

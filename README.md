@@ -378,7 +378,7 @@ the same nickname you used in `TELEGRAM_DESTINATIONS`:
 | `style` | `monthly` or `weekly` |
 | `days` | The days to ask about. Leave a day out to skip it |
 | `slots` | That day's timings |
-| `venue` | Shown after `@`. Use `""` for none |
+| `venue` | Shown after `@` in monthly and holiday polls. Use `""` for none. Weekly polls show only the day and time |
 | `allowAddingOptions` | Whether members can add their own option (monthly polls only) |
 | `holidays.enabled` | `true` for a separate public holiday poll |
 

@@ -86,7 +86,7 @@ make any session is distinguishable from one who has not voted.
 |---|---|---|---|
 | Monthly, one timing | `fridays` | `Friday TT Sessions @ <venue>, 7-10pm` | `4 Sep` |
 | Monthly, two timings | `saturdays` | `Saturday TT Sessions @ <venue>` | `5 Sep, 10am-12pm` |
-| Weekly | `week-1` | `TT Sessions, 5-7 Mar` | `Fri 5 Mar, 7-10pm @ <venue>` |
+| Weekly | `week-1` | `TT Sessions, 5-7 Mar` | `Fri 5 Mar, 7-10pm` |
 | Holidays | `holidays` | `Public Holiday TT Sessions` | `15 Sep, AM` |
 
 Weeks run Monday to Sunday and stop at the month's edges, so a month can have up to

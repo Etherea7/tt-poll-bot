@@ -87,18 +87,17 @@ export function datedQuestion(label, day) {
 }
 
 /**
- * One option of a weekly poll, e.g. `Fri 5 Mar, 7-10pm @ Bishan`. (005 R7)
+ * One option of a weekly poll, e.g. `Fri 5 Mar, 7-10pm`. (005 R7)
  *
- * Days in one week can differ in venue, so each option names its own.
+ * Day and time only: the owner does not want venues in weekly polls.
  *
  * @param {Weekday} weekday
  * @param {string} date
  * @param {string} slot
- * @param {string} venue
  * @returns {string}
  */
-export function weeklyOption(weekday, date, slot, venue) {
-  return `${weekdayName(weekday).slice(0, 3)} ${formatSlotOption(date, slot)}${at(venue)}`;
+export function weeklyOption(weekday, date, slot) {
+  return `${weekdayName(weekday).slice(0, 3)} ${formatSlotOption(date, slot)}`;
 }
 
 /**
@@ -239,9 +238,9 @@ function weeklyPolls(days, group) {
     const last = offered.at(-1);
     if (!first || !last) return [];
     const choices = offered.flatMap(({ date, weekday }) => {
-      const { slots, venue } = /** @type {DaySettings} */ (group.days[weekday]);
+      const { slots } = /** @type {DaySettings} */ (group.days[weekday]);
       return slots.map((slot) => ({
-        text: weeklyOption(weekday, date, slot, venue),
+        text: weeklyOption(weekday, date, slot),
         session: { date, slot },
       }));
     });

@@ -80,10 +80,11 @@ test('weekly style groups each week and moves holidays to their own poll', () =>
   assert.deepEqual(kinds(items), ['week-1', 'week-2', 'week-3', 'week-4', 'holidays']);
   assert.equal(poll(items, 'week-1').question, 'TT Sessions, 5-7 Mar');
   assert.deepEqual(poll(items, 'week-1').options, [
-    'Fri 5 Mar, 7-10pm @ marymount/bishan/northeast/tampines',
-    'Sat 6 Mar, 10am-12pm @ marymount/bishan/central/northeast',
-    'Sat 6 Mar, 7-9pm @ marymount/bishan/central/northeast',
-    'Sun 7 Mar, 5-7pm @ MOE Evans',
+    // Day and time only, even though these days have venues.
+    'Fri 5 Mar, 7-10pm',
+    'Sat 6 Mar, 10am-12pm',
+    'Sat 6 Mar, 7-9pm',
+    'Sun 7 Mar, 5-7pm',
     CMI_OPTION,
   ]);
   // Good Friday, 26 Mar, leaves the last week.
