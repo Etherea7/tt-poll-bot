@@ -77,7 +77,8 @@ that members can respond before the month begins.
   falling within that month, in ascending chronological order.
 - R7. WHEN a holiday date already appears among the derived Fridays or
   Saturdays, the system SHALL omit that date from the holiday poll so that no
-  date is offered in more than one poll.
+  date is offered in more than one poll. (Superseded by 004 R1-R2: the holiday
+  poll keeps the date and the weekday poll omits it.)
 
 ### Poll construction and delivery
 

@@ -66,18 +66,18 @@ None.
 
 ## Acceptance criteria
 
-- [ ] AC1 (R1, R2, R3): Given January 2027, when polls are built, then the
+- [x] AC1 (R1, R2, R3): Given January 2027, when polls are built, then the
   holiday options are `1 Jan, AM`, `1 Jan, PM`, `cmi`; the Friday poll starts at
   `8 Jan`; and there is no no-holidays message.
-- [ ] AC2 (R1, R2): Given February 2027, then the holiday poll offers 6, 7 and
+- [x] AC2 (R1, R2): Given February 2027, then the holiday poll offers 6, 7 and
   8 Feb, the Saturday poll omits 6 Feb, and the Sunday poll omits 7 Feb.
-- [ ] AC3 (R1): Given January 2023 (five holidays, the most in any month of the
+- [x] AC3 (R1): Given January 2023 (five holidays, the most in any month of the
   committed snapshot), then the holiday poll builds with exactly 11 options.
-- [ ] AC4 (R3): Given September 2026, then the no-holidays message is built and
+- [x] AC4 (R3): Given September 2026, then the no-holidays message is built and
   no holiday poll is.
-- [ ] AC5 (R4): Given an uncovered year, then weekday polls contain every
+- [x] AC5 (R4): Given an uncovered year, then weekday polls contain every
   matching date, no holiday item exists, and the exit code is 1.
-- [ ] AC6 (R5): Given January 2027 with `--only fridays`, then the Friday poll
+- [x] AC6 (R5): Given January 2027 with `--only fridays`, then the Friday poll
   still omits 1 Jan.
-- [ ] AC7 (R6): Given the three documents, when reviewed, then each matches
+- [x] AC7 (R6): Given the three documents, when reviewed, then each matches
   R1-R3 (verified by review).

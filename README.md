@@ -498,12 +498,13 @@ target month: November 2026
   - cmi
 [poll: sundays] Sunday TT Sessions @ MOE Evans, 5-7pm
   - 1 Nov
-  - 8 Nov
   - 15 Nov
   - 22 Nov
   - 29 Nov
   - cmi
 [poll: holidays] Public Holiday TT Sessions
+  - 8 Nov, AM
+  - 8 Nov, PM
   - 9 Nov, AM
   - 9 Nov, PM
   - cmi
@@ -514,9 +515,8 @@ That last line is your guarantee nothing reached Telegram.
 
 *(8 and 9 November are Deepavali and its observed holiday — Deepavali falls on a
 Sunday in 2026, so the Monday is gazetted too. Notice that 8 November appears in
-the **Sundays** poll, not the holiday poll: a date is never asked about twice, and
-the Sundays poll got there first. Only the observed Monday is left for the holiday
-poll.)*
+the **holiday** poll and is missing from the Sundays poll: a date is never asked
+about twice, and a public holiday always goes in the holiday poll.)*
 
 ### A real run
 
@@ -546,11 +546,9 @@ Instead of an empty poll, the group gets a plain sentence. On purpose: if the jo
 sent nothing at all, you couldn't tell "there genuinely are no holidays" apart from
 "the holiday lookup is broken".
 
-> 🤔 **A surprise worth knowing.** December 2026 also reports *"No public
-> holidays"* — even though Christmas is obviously in December. That's correct:
-> **25 December 2026 falls on a Friday**, so it's already offered in the Fridays
-> poll. No date is ever asked about twice across the four polls. Same for a
-> holiday landing on a Saturday or a Sunday.
+> 🎄 **Holidays on a Friday, Saturday or Sunday still count.** 25 December 2026
+> falls on a Friday, so it's offered in the holiday poll and left out of the
+> Fridays poll. You only see *"No public holidays"* when the month really has none.
 
 ### Green tick vs. red cross
 
