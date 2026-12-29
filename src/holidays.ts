@@ -1,4 +1,4 @@
-import type { YearMonth } from './clock.ts';
+import type { YearMonth } from '../site/rules/clock.js';
 
 /** One row of the MOM consolidated public-holiday dataset. */
 export interface HolidayRow {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { formatDateOption, formatMonthLabel, formatSlotOption } from '../src/format.ts';
+import { formatDateOption, formatMonthLabel, formatSlotOption } from '../site/rules/format.js';
 
 // AC35 (R37): "6 Sep" — no leading zero, abbreviated month.
 test('formatDateOption drops the leading zero and abbreviates the month', () => {

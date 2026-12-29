@@ -1,6 +1,6 @@
-import { fridaysIn, saturdaysIn, sundaysIn } from './calendar.ts';
-import type { YearMonth } from './clock.ts';
-import { formatDateOption, formatMonthLabel, formatSlotOption } from './format.ts';
+import { weekdayDates } from '../site/rules/calendar.js';
+import type { YearMonth } from '../site/rules/clock.js';
+import { formatDateOption, formatMonthLabel, formatSlotOption } from '../site/rules/format.js';
 
 /**
  * Telegram's maximum answer options per poll (Bot API 9.1 raised it to 12).
@@ -102,9 +102,9 @@ export function buildPolls(input: {
   const holidays = [...holidayDates].sort();
   const isOrdinaryDay = (date: string) => !holidays.includes(date);
 
-  const fridays = fridaysIn(year, month).filter(isOrdinaryDay);
-  const saturdays = saturdaysIn(year, month).filter(isOrdinaryDay);
-  const sundays = sundaysIn(year, month).filter(isOrdinaryDay);
+  const fridays = weekdayDates(year, month, 'friday').filter(isOrdinaryDay);
+  const saturdays = weekdayDates(year, month, 'saturday').filter(isOrdinaryDay);
+  const sundays = weekdayDates(year, month, 'sunday').filter(isOrdinaryDay);
 
   const polls: PollPayload[] = [
     {

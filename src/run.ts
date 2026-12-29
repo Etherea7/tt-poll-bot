@@ -1,4 +1,5 @@
-import { resolveTargetMonth } from './clock.ts';
+import { resolveTargetMonth } from '../site/rules/clock.js';
+import { formatMonthLabel } from '../site/rules/format.js';
 import type { RunConfig } from './config.ts';
 import {
   claimsForRun,
@@ -7,7 +8,6 @@ import {
   prepareClaims,
   saveDeliveryRecord,
 } from './delivery.ts';
-import { formatMonthLabel } from './format.ts';
 import type { HolidayResult, HolidayRow } from './holidays.ts';
 import { coversYear, holidaysInMonth, resolveHolidays } from './holidays.ts';
 import type { PollKind } from './polls.ts';
