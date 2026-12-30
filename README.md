@@ -360,9 +360,29 @@ the hour, so that window is congested. An odd minute avoids the queue. Even then
 here, because the polls describe a month that hasn't started. If GitHub skips a day
 entirely, the next day's run catches up.
 
+### The dashboard
+
+**<https://etherea7.github.io/tt-poll-bot/>** shows each group's settings, a preview of
+its polls, and what has been sent. With your GitHub token it also shows who can come on
+each day, saves settings, and sends one group's polls for one month. If those polls were
+already sent, it asks before sending them again.
+
+To make the token:
+
+1. Open [GitHub's token page](https://github.com/settings/personal-access-tokens/new) and
+   set an expiry date.
+2. Under **Repository access**, choose **Only select repositories**: `tt-poll-bot` and
+   `tt-poll-votes`.
+3. Under **Permissions**, set **Contents** and **Actions** to **Read and write**.
+4. In the dashboard, click **Add GitHub token** and paste it.
+
+> ⚠️ **Treat this token like a password.** Anyone who has it can post to your groups and
+> change the code that runs with the bot token. Use it only on your own devices. If it
+> leaks, delete it on GitHub.
+
 ### Changing what a group gets
 
-Every group's settings live in [`settings/groups.json`](settings/groups.json), under
+The dashboard edits a file, which you can also change by hand. Every group's settings live in [`settings/groups.json`](settings/groups.json), under
 the same nickname you used in `TELEGRAM_DESTINATIONS`:
 
 ```json
@@ -446,6 +466,9 @@ didn't already arrive.
 ---
 
 ## Running the polls manually
+
+The easiest way is the send button in [the dashboard](#the-dashboard). The form below can also
+preview, narrow and repair.
 
 Useful for testing, for seeing next month early, or for recovering from a failure.
 

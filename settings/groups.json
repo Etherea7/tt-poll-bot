@@ -4,24 +4,34 @@
     "style": "monthly",
     "days": {
       "friday": {
-        "slots": ["7-10pm"],
+        "slots": [
+          "7-10pm"
+        ],
         "venue": "marymount/bishan/northeast/tampines",
         "allowAddingOptions": false
       },
       "saturday": {
-        "slots": ["10am-12pm", "7-9pm"],
+        "slots": [
+          "10am-12pm",
+          "7-9pm"
+        ],
         "venue": "marymount/bishan/central/northeast",
         "allowAddingOptions": true
       },
       "sunday": {
-        "slots": ["5-7pm"],
+        "slots": [
+          "5-7pm"
+        ],
         "venue": "MOE Evans",
         "allowAddingOptions": false
       }
     },
     "holidays": {
       "enabled": true,
-      "slots": ["AM", "PM"],
+      "slots": [
+        "AM",
+        "PM"
+      ],
       "venue": ""
     }
   },
@@ -30,24 +40,34 @@
     "style": "monthly",
     "days": {
       "friday": {
-        "slots": ["7-10pm"],
+        "slots": [
+          "7-10pm"
+        ],
         "venue": "marymount/bishan/northeast/tampines",
         "allowAddingOptions": false
       },
       "saturday": {
-        "slots": ["10am-12pm", "7-9pm"],
+        "slots": [
+          "10am-12pm",
+          "7-9pm"
+        ],
         "venue": "marymount/bishan/central/northeast",
         "allowAddingOptions": true
       },
       "sunday": {
-        "slots": ["5-7pm"],
+        "slots": [
+          "5-7pm"
+        ],
         "venue": "MOE Evans",
         "allowAddingOptions": false
       }
     },
     "holidays": {
       "enabled": true,
-      "slots": ["AM", "PM"],
+      "slots": [
+        "AM",
+        "PM"
+      ],
       "venue": ""
     }
   },
@@ -56,34 +76,47 @@
     "style": "weekly",
     "days": {
       "monday": {
-        "slots": ["8-10pm"],
+        "slots": [
+          "8-10pm"
+        ],
         "venue": "",
         "allowAddingOptions": false
       },
       "tuesday": {
-        "slots": ["8-10pm"],
+        "slots": [
+          "8-10pm"
+        ],
         "venue": "",
         "allowAddingOptions": false
       },
       "wednesday": {
-        "slots": ["8-10pm"],
+        "slots": [
+          "8-10pm"
+        ],
         "venue": "",
         "allowAddingOptions": false
       },
       "thursday": {
-        "slots": ["8-10pm"],
+        "slots": [
+          "8-10pm"
+        ],
         "venue": "",
         "allowAddingOptions": false
       },
       "friday": {
-        "slots": ["8-10pm"],
+        "slots": [
+          "8-10pm"
+        ],
         "venue": "",
         "allowAddingOptions": false
       }
     },
     "holidays": {
       "enabled": true,
-      "slots": ["AM", "PM"],
+      "slots": [
+        "AM",
+        "PM"
+      ],
       "venue": ""
     }
   }

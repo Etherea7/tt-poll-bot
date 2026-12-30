@@ -38,13 +38,15 @@ Read on entry; resume from the first unchecked step.
 - [x] Privacy check against the real repositories (evidence: tt-poll-votes accepted,
   tt-poll-bot refused as public)
 - [x] README, docs/USAGE.md, AGENTS.md updated
-- [ ] Deploy key and `VOTES_DEPLOY_KEY` secret in place
-- [ ] Merge into main
-- [ ] First run on GitHub writes `votes.json` to the private repository
+- [x] Deploy key and `VOTES_DEPLOY_KEY` secret in place (evidence: owner-approved; both listed by GitHub)
+- [x] Merge into main (evidence: merge 13764a3, owner-approved; GitHub CI passed)
+- [x] First run on GitHub writes `votes.json` to the private repository (evidence: run
+  52671540495; 0 votes waiting)
+- [ ] A real vote reaches `votes.json`
 
 ### Increment B: calendar
 
-- [ ] R15-R23 and the dashboard token part of R24
+- [x] R15-R23 and the dashboard token part of R24 (evidence: 005 increment B checklist)
 
 ## Loop log
 
@@ -52,6 +54,5 @@ Read on entry; resume from the first unchecked step.
 
 ## Handback
 
-- state: increment A complete on the feature branch.
-- next step: the owner sets up the key, decides whether `cf` gets January's polls, and
-  confirms the merge. Merging before 1 January 2027 sends `cf` January's polls.
+- state: collection live; the calendar ships with 005 increment B.
+- next step: merge that, then confirm one real vote arrives.

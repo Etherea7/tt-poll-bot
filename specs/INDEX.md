@@ -12,7 +12,7 @@ Updated: 2026-12-30
 | 002-deployment-safety | Deployment-safe delivery and input hardening | awaiting-human | debug | 2026-08-01 | [spec](002-deployment-safety/spec.md) · [checklist](002-deployment-safety/checklist.md) |
 | 003-actions-git-auth | GitHub Actions state-push authentication | awaiting-human | debug | 2026-08-02 | [checklist](003-actions-git-auth/checklist.md) |
 | 004-holiday-precedence | Public holidays take precedence over weekday polls | done | new-feature | 2026-12-30 | [spec](004-holiday-precedence/spec.md) · [plan](004-holiday-precedence/plan.md) · [tasks](004-holiday-precedence/tasks.md) · [checklist](004-holiday-precedence/checklist.md) |
-| 005-group-settings-dashboard | Per-group poll settings and dashboard | in-progress | new-feature | 2026-12-30 | [spec](005-group-settings-dashboard/spec.md) · [plan](005-group-settings-dashboard/plan.md) · [tasks](005-group-settings-dashboard/tasks.md) · [checklist](005-group-settings-dashboard/checklist.md) |
+| 005-group-settings-dashboard | Per-group poll settings and dashboard | awaiting-human | new-feature | 2026-12-30 | [spec](005-group-settings-dashboard/spec.md) · [plan](005-group-settings-dashboard/plan.md) · [tasks](005-group-settings-dashboard/tasks.md) · [checklist](005-group-settings-dashboard/checklist.md) |
 | 006-attendance-calendar | Attendance calendar in the dashboard | awaiting-human | new-feature | 2026-12-30 | [spec](006-attendance-calendar/spec.md) · [plan](006-attendance-calendar/plan.md) · [tasks](006-attendance-calendar/tasks.md) · [checklist](006-attendance-calendar/checklist.md) |
 
 ## Tree
@@ -33,6 +33,7 @@ Updated: 2026-12-30
 - 003-actions-git-auth: missing spec.md
 - 003-actions-git-auth: state: awaiting explicit owner approval for the exact protected-main merge
 - 004-holiday-precedence: spec status ready differs from checklist status done
-- 005-group-settings-dashboard: spec status ready differs from checklist status in-progress
+- 005-group-settings-dashboard: spec status ready differs from checklist status awaiting-human
+- 005-group-settings-dashboard: state: increment A live. Increment B, the dashboard with the 006 calendar, is complete
 - 006-attendance-calendar: spec status ready differs from checklist status awaiting-human
-- 006-attendance-calendar: state: increment A complete on the feature branch.
+- 006-attendance-calendar: state: collection live; the calendar ships with 005 increment B.

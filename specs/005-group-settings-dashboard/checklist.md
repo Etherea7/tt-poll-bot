@@ -1,7 +1,7 @@
 ---
 work: 005-group-settings-dashboard
 workflow: new-feature
-status: in-progress
+status: awaiting-human
 updated: 2026-12-30
 links: { spec: spec.md, plan: plan.md, tasks: tasks.md }
 ---
@@ -52,8 +52,19 @@ evidence. Decisions are appended, never rewritten.
 
 ### Increment B: dashboard
 
-- [ ] R25-R34, R36, R38, R40, R41 and the dashboard part of R35
+- [x] Isolated branch feature/005-dashboard, base 13764a3
+- [x] Observe failing tests (evidence: 20 new tests failed on stubs, 139 passed)
+- [x] Implement (evidence: `npm test` 159 pass, 0 fail; lint, typecheck, snapshot:check exit 0)
+- [x] Browser run against a fake GitHub (evidence: rejected and good token, calendar by
+  keyboard, 3-timing block, stale and good save, cancel, resend, refused and accepted
+  send, late-settled prompt; no token in any URL or body; HTML in names and venues shown
+  as text; no sideways scrolling at 390 px)
+- [x] README, docs/USAGE.md, AGENTS.md updated
+- [ ] Switch on GitHub Pages with source GitHub Actions
+- [ ] Merge increment B into main and open the published page
 
 ## Handback
 
-- state: increment A live. Increment B, the dashboard, waits for 006 collection.
+- state: increment A live. Increment B, the dashboard with the 006 calendar, is complete
+  on feature/005-dashboard.
+- next step: the owner confirms switching on Pages and merging into main.

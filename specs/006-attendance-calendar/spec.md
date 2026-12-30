@@ -141,31 +141,31 @@ None.
 
 ## Acceptance criteria
 
-- [ ] AC1 (R1, R3): Given an accepted poll, then its registration maps every
+- [x] AC1 (R1, R3): Given an accepted poll, then its registration maps every
   option to a session or `cmi`; a resend leaves only the newer one.
-- [ ] AC2 (R2): Given a reply without IDs or a failing write, then the poll is
+- [x] AC2 (R2): Given a reply without IDs or a failing write, then the poll is
   delivered once, stays `delivered`, and the log reports it.
-- [ ] AC3 (R4): Given the workflow, then it is hourly, never overlaps itself, and
+- [x] AC3 (R4): Given the workflow, then it is hourly, never overlaps itself, and
   requests exactly the two update types; no code calls `setWebhook`.
-- [ ] AC4 (R5, R6): Given a member who chose A and B then only B, then only B is
+- [x] AC4 (R5, R6): Given a member who chose A and B then only B, then only B is
   stored; an empty answer removes them; an answer without persistent IDs fails.
-- [ ] AC5 (R7): Given a vote stored before its poll is registered, when it is
+- [x] AC5 (R7): Given a vote stored before its poll is registered, when it is
   registered, then the vote appears on the right day.
-- [ ] AC6 (R8, R9): Given a run whose push fails, when the next run starts, then
+- [x] AC6 (R8, R9): Given a run whose push fails, when the next run starts, then
   it requests the same offset; a failed run exits non-zero.
-- [ ] AC7 (R10): Given a month that ended 61 days ago, then its votes and its
+- [x] AC7 (R10): Given a month that ended 61 days ago, then its votes and its
   otherwise unreferenced names are gone; at 60 days they remain.
-- [ ] AC8 (R11, R13): Given a collection run with named voters, then its output
+- [x] AC8 (R11, R13): Given a collection run with named voters, then its output
   and the public state contain no name, user ID or member-added text.
-- [ ] AC9 (R12, R14): Given a publicly readable store, then the workflow stops
+- [x] AC9 (R12, R14): Given a publicly readable store, then the workflow stops
   before collecting; and the only write credential is the deploy key.
-- [ ] AC10 (R16-R18): Given one member on both Saturday timings and another on
+- [x] AC10 (R16-R18): Given one member on both Saturday timings and another on
   one, then the day shows 2, the timings show 2 and 1, and a `cmi`-only member is
   listed separately.
-- [ ] AC11 (R19, R20): Given a member-added option and two members sharing a first
+- [x] AC11 (R19, R20): Given a member-added option and two members sharing a first
   name, then the option is listed separately and both show an initial.
-- [ ] AC12 (R15, R21-R23): Given no token, no access, no polls, or stale votes,
+- [x] AC12 (R15, R21-R23): Given no token, no access, no polls, or stale votes,
   then the matching message shows; votes are absent from browser storage; and a
   day opens with the keyboard.
-- [ ] AC13 (R24): Given docs/USAGE.md, then every listed topic is covered
+- [x] AC13 (R24): Given docs/USAGE.md, then every listed topic is covered
   (verified by review).
