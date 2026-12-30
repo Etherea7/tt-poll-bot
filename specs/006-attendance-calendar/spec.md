@@ -131,6 +131,14 @@ None.
 - 2026-12-29 `cmi` and member-added options are listed separately, as proposed to
   the owner (provisional - default adopted, revisit on review; presentation).
 
+- 2026-12-30 One scheduled run reads up to 20 pages, pushing each before requesting
+  the next. R8's guarantee (only pushed updates are acknowledged) holds per page, and
+  a busy send day cannot outgrow GitHub's irregular hourly schedule.
+- 2026-12-30 After 48 hours without updates the stored offset is not used: Telegram
+  restarts update IDs at a random number after a quiet week.
+- 2026-12-30 A sent poll that cannot be registered also turns the run red, so the
+  owner hears about it (R2).
+
 ## Acceptance criteria
 
 - [ ] AC1 (R1, R3): Given an accepted poll, then its registration maps every

@@ -19,7 +19,8 @@ const problems = (over: Partial<GroupSettings>) => settingsProblems({ club: grou
 test('the committed settings are valid and hold no chat id or token', () => {
   const text = readFileSync('settings/groups.json', 'utf8');
   const settings = parseSettings(JSON.parse(text));
-  assert.deepEqual(Object.keys(settings).sort(), ['main', 'test']);
+  // Not an exact list: the owner adds groups without touching the tests.
+  assert.ok(Object.keys(settings).includes('main'));
   assert.doesNotMatch(text, /-\d{5,}|\d{6,}:[\w-]{20,}/);
 });
 

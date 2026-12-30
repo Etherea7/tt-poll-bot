@@ -1,8 +1,8 @@
 ---
 work: 004-holiday-precedence
 workflow: new-feature
-status: awaiting-human
-updated: 2026-12-29
+status: done
+updated: 2026-12-30
 links: { spec: spec.md, plan: plan.md, tasks: tasks.md }
 ---
 
@@ -44,7 +44,7 @@ evidence. Decisions are appended, never rewritten.
 - [x] Implement (evidence: `npm test` 109 pass, 0 fail)
 - [x] Docs and final validation (evidence: test, lint, typecheck, snapshot:check exit 0)
 - [x] Commit (evidence: 3fb9a45)
-- [ ] Merge into main and verify
+- [x] Merge into main and verify (evidence: merge 64ee14b, owner-approved; GitHub CI passed)
 
 ## Loop log
 
@@ -52,7 +52,4 @@ evidence. Decisions are appended, never rewritten.
 
 ## Handback
 
-- state: complete on the feature branch; a trial merge into main at b6a4e68
-  had no conflicts and passed all four gates, then was discarded.
-- next step: the owner confirms merging feature/004-holiday-precedence into main and
-  pushing main, before 25 January 2027.
+None.

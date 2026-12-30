@@ -47,13 +47,59 @@ export function redactToken(text: string, token: string): string {
   return token ? text.split(token).join('«REDACTED»') : text;
 }
 
-/** Send one poll to one chat. (R11) */
+/**
+ * The parts of Telegram's objects this project reads, in Telegram's own naming.
+ * Everything is optional where a missing value must be handled, not assumed.
+ */
+export interface TelegramPoll {
+  readonly id: string;
+  readonly options: readonly { readonly persistent_id?: string; readonly text: string }[];
+}
+
+export interface TelegramPollAnswer {
+  readonly poll_id: string;
+  /** Absent when an anonymous admin votes as the group itself. */
+  readonly user?: { readonly id: number; readonly first_name: string; readonly last_name?: string };
+  readonly option_ids: readonly number[];
+  readonly option_persistent_ids?: readonly string[];
+}
+
+export interface TelegramUpdate {
+  readonly update_id: number;
+  readonly poll?: TelegramPoll;
+  readonly poll_answer?: TelegramPollAnswer;
+}
+
+/** Telegram's per-call ceiling; a full page means more may be waiting. */
+export const UPDATE_PAGE_SIZE = 100;
+
+/**
+ * Read one page of updates without waiting for new ones. (006 R4)
+ *
+ * Asking for an offset makes Telegram discard everything before it, so callers
+ * must have stored those updates durably first.
+ */
+export async function getUpdates(
+  config: TelegramConfig,
+  offset: number,
+): Promise<readonly TelegramUpdate[]> {
+  const result = await callApi(config, 'getUpdates', {
+    offset,
+    limit: UPDATE_PAGE_SIZE,
+    timeout: 0,
+    allowed_updates: ['poll', 'poll_answer'],
+  });
+  if (!Array.isArray(result)) throw new Error('getUpdates returned no list of updates');
+  return result as TelegramUpdate[];
+}
+
+/** Send one poll to one chat and return Telegram's reply. (R11, 006 R1) */
 export async function sendPoll(
   config: TelegramConfig,
   chatId: string,
   poll: PollItem,
-): Promise<void> {
-  await callApi(config, 'sendPoll', {
+): Promise<unknown> {
+  return callApi(config, 'sendPoll', {
     chat_id: chatId,
     question: poll.question,
     // Bot API 7.3 changed this from strings to InputPollOption objects.

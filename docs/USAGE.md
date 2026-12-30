@@ -10,6 +10,7 @@ contacted.
 |---|---|---|
 | `TELEGRAM_BOT_TOKEN` | Actions **secret** | BotFather token. Required only by `--live`. |
 | `TELEGRAM_DESTINATIONS` | Actions **variable** | Comma-separated `alias=chatId` allow-list. |
+| `VOTES_DEPLOY_KEY` | Actions **secret** | Write key for the private vote repository only. |
 
 Use a stable lowercase alias beginning with a letter; digits and hyphens may
 follow. For one test group:
@@ -191,11 +192,55 @@ When a run reports an existing or stale claim:
 
 Never use an unscoped force retry after an ambiguous result.
 
+## Vote collection
+
+**Vote collection** (`vote-collection.yml`) runs hourly and copies votes from Telegram
+into `votes.json` in the private repository `Etherea7/tt-poll-votes`. It never posts.
+
+- When a poll is sent, `state/registrations.json` records its ID and which session each
+  option means. That file is public and holds nothing about people.
+- Names, Telegram user IDs, votes and options added by members exist only in the
+  private repository. The public log shows counts and poll IDs.
+- Before contacting Telegram, each run checks as an anonymous visitor that the vote
+  repository is not public, and stops if it is or if that cannot be confirmed.
+- Votes for a poll that is not registered are kept, and count once it is.
+- Votes and names are deleted 60 days after their month ends. The private repository's
+  Git history still holds older versions.
+
+### Setting up the store
+
+1. Create a **private** repository and set its name as `VOTES_REPOSITORY` in
+   `vote-collection.yml`.
+2. In Git Bash, create a key that can write to that repository only, store the private
+   half as an Actions secret here, and delete the local copies:
+
+   ```bash
+   ssh-keygen -q -t ed25519 -N "" -C "vote collection" -f votes_key
+   gh repo deploy-key add votes_key.pub -R Etherea7/tt-poll-votes --allow-write --title "vote collection"
+   gh secret set VOTES_DEPLOY_KEY -R Etherea7/tt-poll-bot < votes_key
+   rm votes_key votes_key.pub
+   ```
+
+3. Dispatch **Vote collection** once and check that `votes.json` appears in the private
+   repository.
+
+### When collection fails
+
+Telegram keeps unread votes for 24 hours. A failed run loses nothing if a later run
+succeeds within that time. After a longer outage the missed votes are gone; members can
+vote again to restore them, since each new vote carries their whole selection.
+
+Nothing else may call `getUpdates` or set a webhook for this bot: Telegram allows one
+reader, and the other gets HTTP 409.
+
+A poll reported as "was sent, but its votes cannot be read" was delivered normally. Do
+not resend it; its votes are kept under its poll ID in the private repository.
+
 ## Deployment and live test-group rollout
 
 1. Create a bot with BotFather and save its token outside the repository.
 2. Add the bot to a dedicated test group. Allow it to send messages and polls.
-3. Send a command addressed to the bot in the group, then use the official
+3. Before vote collection is enabled, send a command addressed to the bot in the group, then use the official
    Bot API `getUpdates` method from a private terminal session to identify the
    group's negative numeric chat ID. Do not paste the response into an issue or
    commit.
@@ -232,4 +277,4 @@ configuration/build failure, or Telegram failure.
 | Code | Meaning |
 |---|---|
 | 0 | Previewed, prepared, delivered, or nothing selected remains |
-| 1 | Uncovered holiday data, stale claim, invalid input/build, or transport failure |
+| 1 | Uncovered holiday data, stale claim, invalid input/build, transport failure, or a sent poll that could not be registered for votes |

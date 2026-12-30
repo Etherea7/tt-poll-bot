@@ -1,0 +1,49 @@
+name: Vote collection
+
+# Copies poll votes from Telegram into the private vote repository, for the
+# dashboard calendar. It cannot post to any group, and nothing personal may
+# appear in its log, which is public. (006)
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+# This repository is only read. Votes are pushed with the store's own key.
+permissions:
+  contents: read
+
+# Telegram refuses two simultaneous readers. Separate from the polls workflow so
+# that collecting can never delay or block sending.
+concurrency:
+  group: vote-collection
+  cancel-in-progress: false
+
+env:
+  VOTES_REPOSITORY: Etherea7/tt-poll-votes
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ env.VOTES_REPOSITORY }}
+          ssh-key: ${{ secrets.VOTES_DEPLOY_KEY }}
+          path: .votes
+
+      # Nothing is installed: the job has no runtime dependencies, and package
+      # scripts should not run next to people's names.
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+
+      - name: Collect votes
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          VOTES_DIR: .votes
+        run: node src/collect-main.ts

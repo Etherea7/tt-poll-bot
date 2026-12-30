@@ -50,5 +50,41 @@
       "slots": ["AM", "PM"],
       "venue": ""
     }
+  },
+  "cf": {
+    "sendDay": 24,
+    "style": "weekly",
+    "days": {
+      "monday": {
+        "slots": ["8-10pm"],
+        "venue": "",
+        "allowAddingOptions": false
+      },
+      "tuesday": {
+        "slots": ["8-10pm"],
+        "venue": "",
+        "allowAddingOptions": false
+      },
+      "wednesday": {
+        "slots": ["8-10pm"],
+        "venue": "",
+        "allowAddingOptions": false
+      },
+      "thursday": {
+        "slots": ["8-10pm"],
+        "venue": "",
+        "allowAddingOptions": false
+      },
+      "friday": {
+        "slots": ["8-10pm"],
+        "venue": "",
+        "allowAddingOptions": false
+      }
+    },
+    "holidays": {
+      "enabled": true,
+      "slots": ["AM", "PM"],
+      "venue": ""
+    }
   }
 }

@@ -22,3 +22,6 @@ coverage/
 # OS noise
 .DS_Store
 Thumbs.db
+
+# Checkout of the private vote repository; never part of this one
+.votes/

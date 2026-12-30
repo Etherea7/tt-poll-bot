@@ -1,7 +1,7 @@
 ---
 work: 005-group-settings-dashboard
 workflow: new-feature
-status: awaiting-human
+status: in-progress
 updated: 2026-12-30
 links: { spec: spec.md, plan: plan.md, tasks: tasks.md }
 ---
@@ -46,7 +46,9 @@ evidence. Decisions are appended, never rewritten.
 - [x] Dry scheduled run on the real delivery record sends nothing (evidence: exit 0,
   both groups already delivered for 2027-01, state unchanged)
 - [x] README, docs/USAGE.md, AGENTS.md updated
-- [ ] Merge increment A into main
+- [x] Merge increment A into main (evidence: merge b9f07fb, owner-approved; GitHub CI
+  passed; GitHub preview for 2027-02 correct, nothing posted)
+- [x] Weekly group `cf` added to the settings (evidence: 1fe49e5, on the 006 branch)
 
 ### Increment B: dashboard
 
@@ -54,5 +56,4 @@ evidence. Decisions are appended, never rewritten.
 
 ## Handback
 
-- state: increment A complete on the feature branch.
-- next step: the owner confirms merging it into main and pushing. Then 006 collection.
+- state: increment A live. Increment B, the dashboard, waits for 006 collection.

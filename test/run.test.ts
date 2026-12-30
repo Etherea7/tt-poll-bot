@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import type { GroupSettings, Settings } from '../site/rules/settings.js';
 import { parseConfig } from '../src/config.ts';
 import type { HolidayRow } from '../src/holidays.ts';
+import { loadRegistrations } from '../src/registrations.ts';
 import { run } from '../src/run.ts';
 
 const SNAPSHOT: HolidayRow[] = [
@@ -34,30 +35,48 @@ interface Call {
   readonly method: string;
   readonly chatId: string;
   readonly question: string;
+  readonly options: readonly { readonly text: string }[];
 }
+
+let lastPollId = 0;
+/** Telegram's reply to a send: polls come back with an ID for every option. */
+const accepted = (call: Call): Response => {
+  const id = String(++lastPollId);
+  const options = call.options.map(({ text }, index) => ({
+    text,
+    persistent_id: `${id}-${index}`,
+  }));
+  const result = call.method === 'sendPoll' ? { message_id: 1, poll: { id, options } } : {};
+  return new Response(JSON.stringify({ ok: true, result }), { status: 200 });
+};
 
 /** One isolated repository state; `at` and `settings` can change between steps. */
 function world(options: { settings?: Settings; destinations?: string; now?: Date } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'ttrun-'));
   const deliveryPath = join(dir, 'delivered.json');
+  const registrationsPath = join(dir, 'registrations.json');
   const calls: Call[] = [];
   const state = {
     now: options.now ?? OCT_25,
     settings: options.settings ?? BOTH,
     holidayFetches: 0,
-    respond: (_call: Call): Response | Promise<Response> =>
-      new Response(JSON.stringify({ ok: true, result: {} }), { status: 200 }),
+    respond: accepted as (call: Call) => Response | Promise<Response>,
   };
   const env = {
     TELEGRAM_BOT_TOKEN: '123:FAKE',
     TELEGRAM_DESTINATIONS: options.destinations ?? 'test=-1001,club=-1002',
   };
   const telegramFetch = (async (input: string | URL | Request, init?: RequestInit) => {
-    const body = JSON.parse(String(init?.body ?? '{}')) as { chat_id: string; question?: string };
+    const body = JSON.parse(String(init?.body ?? '{}')) as {
+      chat_id: string;
+      question?: string;
+      options?: { text: string }[];
+    };
     const call = {
       method: String(input).split('/').pop() ?? '',
       chatId: body.chat_id,
       question: body.question ?? '',
+      options: body.options ?? [],
     };
     calls.push(call);
     return state.respond(call);
@@ -73,6 +92,7 @@ function world(options: { settings?: Settings; destinations?: string; now?: Date
       snapshot: SNAPSHOT,
       settings: state.settings,
       deliveryPath,
+      registrationsPath,
       outboxPath: join(dir, 'outbox.json'),
       holidayFetchImpl: holidayFetch,
       telegram: { fetchImpl: telegramFetch },
@@ -82,6 +102,7 @@ function world(options: { settings?: Settings; destinations?: string; now?: Date
     state,
     calls,
     deliveryPath,
+    registrationsPath,
     record: () =>
       (existsSync(deliveryPath) ? JSON.parse(readFileSync(deliveryPath, 'utf8')) : {}) as Record<
         string,
@@ -253,6 +274,7 @@ test('a group whose polls cannot be built is never claimed', async () => {
       settings: w.state.settings,
       deliveryPath: w.deliveryPath,
       outboxPath: join(w.deliveryPath, '..', 'outbox.json'),
+      registrationsPath: w.registrationsPath,
     },
   );
   assert.match(outcome.lines.join('\n'), /test.*13/);
@@ -278,14 +300,11 @@ test('an ambiguous timeout keeps the claim and is never resent automatically', a
 test('forced recovery can target only the inspected group and poll', async () => {
   const w = world();
   await w.prepare('run-1');
-  w.state.respond = (call) =>
-    call.chatId === '-1002'
-      ? reject()
-      : new Response(JSON.stringify({ ok: true, result: {} }), { status: 200 });
+  w.state.respond = (call) => (call.chatId === '-1002' ? reject() : accepted(call));
   await w.live('run-1');
   w.calls.length = 0;
 
-  w.state.respond = () => new Response(JSON.stringify({ ok: true, result: {} }), { status: 200 });
+  w.state.respond = accepted;
   const forced = await w.prepare('run-2', '--force', '--to', 'club', '--only', 'fridays');
   assert.equal(forced.exitCode, 0);
   assert.equal((await w.live('run-2')).exitCode, 0);
@@ -392,5 +411,56 @@ test('no source file derives a chat id from a Telegram response', () => {
   for (const file of files) {
     const source = readFileSync(join('src', file), 'utf8');
     assert.ok(!/\.chat\??\.\s*id/.test(source), `${file} appears to read a chat id from Telegram`);
+  }
+});
+
+// 006 AC1 (R1, R3): the public record says what each poll's options mean.
+test('sending registers every poll option, and a resend replaces the registration', async () => {
+  const w = world({ settings: { test: group() }, destinations: 'test=-1001' });
+  await w.prepare('run-1');
+  assert.equal((await w.live('run-1')).exitCode, 0);
+
+  const first = loadRegistrations(w.registrationsPath);
+  assert.equal(Object.keys(first).length, 4);
+  const saturdays = Object.entries(first).filter(([, poll]) => poll.kind === 'saturdays');
+  const [id, saturday] = saturdays[0] ?? assert.fail('saturdays not registered');
+  assert.equal(saturday.alias, 'test');
+  assert.equal(saturday.month, '2026-11');
+  assert.deepEqual(saturday.options.slice(0, 2), [
+    { id: `${id}-0`, session: { date: '2026-11-07', slot: '10am-12pm' } },
+    { id: `${id}-1`, session: { date: '2026-11-07', slot: '7-9pm' } },
+  ]);
+  assert.equal(saturday.options.at(-1)?.session, null);
+
+  await w.prepare('run-2', '--force', '--only', 'saturdays');
+  assert.equal((await w.live('run-2')).exitCode, 0);
+  const second = loadRegistrations(w.registrationsPath);
+  assert.equal(Object.keys(second).length, 4);
+  assert.equal(second[id], undefined);
+});
+
+// 006 AC2 (R2): votes are secondary; the poll itself must never be sent twice.
+test('a poll that cannot be registered stays delivered, is not resent, and is reported', async () => {
+  for (const broken of ['reply', 'file']) {
+    const w = world({
+      settings: { test: group({ holidays: NO_HOLIDAYS }) },
+      destinations: 'test=-1001',
+    });
+    if (broken === 'reply') {
+      w.state.respond = () =>
+        new Response(JSON.stringify({ ok: true, result: { poll: { id: '1', options: [] } } }));
+    } else writeFileSync(w.registrationsPath, '{ not json');
+
+    await w.prepare('run-1');
+    const outcome = await w.live('run-1');
+    assert.equal(w.calls.length, 3, broken);
+    assert.match(outcome.lines.join('\n'), /test: fridays was sent, but its votes cannot be read/);
+    assert.equal(outcome.exitCode, 1, 'the owner must hear about it');
+    assert.deepEqual(
+      Object.values(w.record()['2026-11']?.test ?? {}).map((entry) => entry.status),
+      ['delivered', 'delivered', 'delivered'],
+    );
+    await w.live('run-1');
+    assert.equal(w.calls.length, 3, broken);
   }
 });

@@ -3,6 +3,7 @@ import { parseSettings } from '../site/rules/settings.js';
 import { parseConfig } from './config.ts';
 import { DELIVERY_PATH } from './delivery.ts';
 import { OUTBOX_PATH } from './outbox.ts';
+import { REGISTRATIONS_PATH } from './registrations.ts';
 import { run } from './run.ts';
 import { parseSnapshot } from './snapshot.ts';
 
@@ -29,6 +30,7 @@ try {
     settings: parseSettings(JSON.parse(readFileSync(SETTINGS_PATH, 'utf8'))),
     deliveryPath: DELIVERY_PATH,
     outboxPath: OUTBOX_PATH,
+    registrationsPath: REGISTRATIONS_PATH,
     // Omitted when offline so holidays resolve from the snapshot alone.
     ...(config.offline ? {} : { holidayFetchImpl: fetch }),
   });
