@@ -9,8 +9,8 @@ monthly or weekly style, and a separate holiday poll are per-group settings in
 
 The behavioural source of truth is
 [`specs/001-monthly-telegram-polls/spec.md`](specs/001-monthly-telegram-polls/spec.md)
-(R1–R33, AC1–AC33), as amended by `specs/004-holiday-precedence/` and
-`specs/005-group-settings-dashboard/`. Cite requirement IDs in commits and PRs.
+(R1–R33, AC1–AC33), as amended by `specs/004-holiday-precedence/`,
+`specs/005-group-settings-dashboard/` and `specs/006-attendance-calendar/`. Cite requirement IDs in commits and PRs.
 
 ## Commands
 
@@ -98,8 +98,11 @@ typechecker only and is configured `noEmit`; it must never produce output.
 - Redact the token from all error messages, stack traces, and request URLs.
 - `.env` and `.env.*` are gitignored. Scan the staged diff for secrets before
   every commit.
-- The bot is outbound-only. There is no code path that accepts a destination
-  from a Telegram response or update — keep it that way.
+- No code path accepts a destination from a Telegram response or update — keep it
+  that way. The bot reads poll votes (006) and nothing else.
+- Names, user IDs, votes and member-added option text go only to the private vote
+  repository, never to this one or to a log (006 R11, R13). Error messages must not
+  quote `votes.json`; `JSON.parse` does so by default.
 
 ## Branch policy
 
@@ -133,6 +136,11 @@ typechecker only and is configured `noEmit`; it must never produce output.
   decide what is left: a monthly-to-weekly switch would send a second set.
 - **`--live` sends the outbox, never a rebuild** (005 R21). The claim push can rebase
   onto new settings between the two steps.
+- **Vote collection pushes each page before asking for the next** (006 R8). Asking
+  makes Telegram delete the page before it. `src/collect.ts` is the only consumer of
+  `getUpdates`; a second one gets HTTP 409.
+- `state/registrations.json` maps sent poll and option IDs to sessions. Match votes on
+  persistent option IDs, never on positions.
 - The repository is **public**. Nothing personal may be committed or logged here.
 - Prefer pure functions with no I/O for calendar and poll-building logic; keep
   `fetch` confined to the holiday source and the Telegram client so the rest

@@ -18,6 +18,7 @@ import type { HolidayResult, HolidayRow } from './holidays.ts';
 import { coversYear, holidaysInMonth, resolveHolidays } from './holidays.ts';
 import type { Outbox } from './outbox.ts';
 import { loadOutbox, saveOutbox } from './outbox.ts';
+import { registerPoll } from './registrations.ts';
 import type { TelegramConfig } from './telegram.ts';
 import { sendMessage, sendPoll } from './telegram.ts';
 
@@ -32,6 +33,7 @@ export interface RunDeps {
   readonly settings: Settings;
   readonly deliveryPath: string;
   readonly outboxPath: string;
+  readonly registrationsPath: string;
   readonly holidayFetchImpl?: typeof fetch;
   readonly telegram?: Partial<TelegramConfig>;
 }
@@ -266,7 +268,7 @@ async function deliver(config: RunConfig, deps: RunDeps, lines: string[]): Promi
 
   for (const group of outbox.groups) {
     try {
-      lines.push(await deliverGroup(config, deps, outbox, group, claimId));
+      lines.push(await deliverGroup(config, deps, outbox, group, claimId, problems));
     } catch (error) {
       // Stop this group: an ambiguous outcome needs a person to look at it.
       // The others have their own claims and are unaffected.
@@ -285,6 +287,7 @@ async function deliverGroup(
   { month }: Outbox,
   { alias, items }: Outbox['groups'][number],
   claimId: string,
+  problems: string[],
 ): Promise<string> {
   const destination = config.destinations.find((candidate) => candidate.alias === alias);
   if (!destination) throw new Error('no chat ID in TELEGRAM_DESTINATIONS');
@@ -300,10 +303,22 @@ async function deliverGroup(
   const telegram: TelegramConfig = { token: config.token, ...deps.telegram };
   for (const item of items) {
     if (!sendable.has(item.kind)) continue;
-    if (item.type === 'poll') await sendPoll(telegram, destination.chatId, item);
-    else await sendMessage(telegram, destination.chatId, item.text);
+    const reply =
+      item.type === 'poll'
+        ? await sendPoll(telegram, destination.chatId, item)
+        : await sendMessage(telegram, destination.chatId, item.text);
     record = markDelivered(record, month, alias, item.kind, claimId);
     saveDeliveryRecord(record, deps.deliveryPath);
+    if (item.type !== 'poll') continue;
+    // Only after the delivery is on record, and never able to undo it: a
+    // missing registration costs a calendar entry, a resend splits the votes.
+    try {
+      registerPoll(deps.registrationsPath, { alias, month }, item, reply);
+    } catch (error) {
+      problems.push(
+        `${alias}: ${item.kind} was sent, but its votes cannot be read: ${describe(error)}`,
+      );
+    }
   }
   return sendable.size === 0
     ? `${alias}: already delivered for ${month}`

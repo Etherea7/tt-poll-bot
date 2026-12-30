@@ -168,6 +168,10 @@ number, then remove it.
 
 No third-party bot, but there's a catch you must know about.
 
+> ⚠️ **Only for a brand-new bot.** Once [vote collection](docs/USAGE.md#vote-collection)
+> is running, use Method A: the bot then asks Telegram for votes only, so your message
+> won't show up here.
+
 1. **In your Telegram group, send this exact message** (using your bot's username):
 
    ```
@@ -670,6 +674,9 @@ state** is red, the polls went out but the notes couldn't be saved. Look for
 you do, the month may look unsent even though it isn't — so verify in Telegram
 before re-running.
 
+If the message says a poll **"was sent, but its votes cannot be read"**, the poll is
+fine and nothing needs resending. Its votes just won't appear in the calendar.
+
 ### "It posted twice!"
 
 Only two realistic causes:
@@ -782,6 +789,12 @@ before anything runs.
 |---|---|
 | `TELEGRAM_DESTINATIONS` | `alias=chatId,…` — alias `/^[a-z][a-z0-9-]{0,31}$/`, chat id `/^-\d+$/`, both unique |
 | `TELEGRAM_BOT_TOKEN` | BotFather token; required only for `--live` |
+
+### Vote collection
+
+`vote-collection.yml` runs hourly and copies poll votes into a separate **private**
+repository, because this one is public. Setup and recovery are in
+[docs/USAGE.md](docs/USAGE.md#vote-collection).
 
 ### Delivery state
 
