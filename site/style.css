@@ -1,0 +1,595 @@
+:root {
+  --floor: #e6ecf0;
+  --sheet: #ffffff;
+  --ink: #15212c;
+  --ink-soft: #4b5c6b;
+  --edge: #c3ced7;
+  --table: #1b5a91;
+  --table-line: #ffffff;
+  --on-table: #ffffff;
+  --on-table-soft: #c9dcec;
+  --rubber: #b3221b;
+  --ball: #f7941d;
+  --score: Bahnschrift, "DIN Alternate", "Avenir Next Condensed", "Roboto Condensed", sans-serif;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--floor);
+  color: var(--ink);
+  font:
+    1rem / 1.5 "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+
+.top,
+main,
+.banner {
+  width: min(72rem, 100% - 2rem);
+  margin-inline: auto;
+}
+
+.top,
+.section-head,
+.groups,
+.actions,
+.month-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.top,
+.section-head {
+  justify-content: space-between;
+}
+
+.top {
+  padding-block: 1.25rem 0.5rem;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--score);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: 1.75rem;
+}
+
+h2 {
+  font-size: 1.375rem;
+}
+
+h3 {
+  font-size: 1.0625rem;
+}
+
+p {
+  margin: 0;
+}
+
+.section-head {
+  min-height: 2.75rem;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.hint {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.error {
+  color: var(--rubber);
+}
+
+.error:empty,
+.hint:empty {
+  display: none;
+}
+
+.banner {
+  margin-block: 1rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--rubber);
+  background: var(--sheet);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Controls */
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+select,
+input:not([type="checkbox"], [type="radio"]) {
+  min-height: 2.5rem;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--sheet);
+  padding: 0.25rem 0.75rem;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.quiet {
+  background: transparent;
+}
+
+.primary {
+  background: var(--table);
+  border-color: var(--table);
+  color: #fff;
+}
+
+.send-button {
+  background: var(--rubber);
+  border-color: var(--rubber);
+  color: #fff;
+}
+
+.danger {
+  color: var(--rubber);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--table);
+}
+
+:focus-visible {
+  outline: 3px solid var(--ball);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--table);
+}
+
+/* Groups */
+
+.groups,
+#groups {
+  flex-wrap: wrap;
+}
+
+#groups {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.groups button[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.summary {
+  margin-block: 0.75rem 1.75rem;
+  font-size: 1.125rem;
+}
+
+/* The table: calendar on one half, the chosen day on the other */
+
+.month-nav span {
+  min-width: 9.5rem;
+  text-align: center;
+  font-family: var(--score);
+  font-size: 1.125rem;
+}
+
+.tt-table {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) 12px minmax(0, 2fr);
+  background: var(--table);
+  color: var(--on-table);
+  border: 3px solid var(--table-line);
+  box-shadow: 0 0 0 1px var(--edge);
+}
+
+.tt-table :focus-visible {
+  outline-color: var(--ball);
+}
+
+.half {
+  padding: 1rem;
+  min-height: 21rem;
+}
+
+.net {
+  background:
+    repeating-linear-gradient(45deg, #ffffff80 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-45deg, #ffffff80 0 1px, transparent 1px 5px);
+  border-inline: 2px solid var(--table-line);
+}
+
+.half p {
+  color: var(--on-table);
+}
+
+.half button.inline-action {
+  margin-top: 0.75rem;
+  color: var(--ink);
+}
+
+.calendar {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 4px;
+  table-layout: fixed;
+}
+
+.calendar th {
+  font-weight: 400;
+  color: var(--on-table-soft);
+  padding-bottom: 0.25rem;
+}
+
+.calendar td {
+  height: 3.25rem;
+  padding: 0;
+  text-align: center;
+  color: var(--on-table-soft);
+}
+
+.calendar button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: 0 0.5rem;
+  background: transparent;
+  border: 1px solid #ffffff73;
+  border-radius: 2px;
+  color: var(--on-table);
+}
+
+.calendar button:hover {
+  border-color: #fff;
+}
+
+.calendar button[aria-pressed="true"] {
+  border: 2px solid var(--ball);
+}
+
+.ball {
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding-inline: 0.375rem;
+  border-radius: 1rem;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--score);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.ball.none {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px #ffffff99;
+  color: var(--on-table);
+}
+
+.slot {
+  margin-top: 1rem;
+}
+
+.slot h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0 0 0.25rem;
+  font: 600 1.0625rem / 1.2 var(--score);
+}
+
+.names {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 9rem;
+}
+
+.names li {
+  overflow-wrap: anywhere;
+}
+
+.notes {
+  margin-block: 0.75rem 2.5rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.notes .stale {
+  color: var(--rubber);
+}
+
+/* Settings and polls */
+
+.plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2.5rem;
+  padding-bottom: 8rem;
+}
+
+fieldset {
+  margin: 0 0 1.25rem;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+  font: 600 1.0625rem / 1.2 var(--score);
+}
+
+label.check,
+label.inline {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+}
+
+.send-day {
+  width: 5rem;
+}
+
+.day-row {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 0 1rem;
+  padding-block: 0.375rem;
+  border-top: 1px solid var(--edge);
+}
+
+.day-row > label {
+  align-self: start;
+  min-height: 2.5rem;
+}
+
+.day-options {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.timing {
+  display: flex;
+}
+
+.timing input:not([type="checkbox"], [type="radio"]) {
+  width: 7.5rem;
+  border-radius: 4px 0 0 4px;
+}
+
+.timing button {
+  border-left: 0;
+  border-radius: 0 4px 4px 0;
+  padding-inline: 0.625rem;
+}
+
+.venue {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.venue input {
+  flex: 1;
+  min-width: 0;
+}
+
+.send {
+  display: grid;
+  justify-items: start;
+  gap: 0.375rem;
+  margin-block: 0.75rem 1.25rem;
+}
+
+.poll {
+  margin-bottom: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--sheet);
+  border-radius: 2px 14px 14px 14px;
+}
+
+.poll header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.poll h3 {
+  font:
+    600 1rem / 1.4 "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.poll .state {
+  flex: none;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.poll ul {
+  margin: 0.375rem 0 0;
+  padding: 0;
+  list-style: none;
+  columns: 11rem;
+}
+
+.poll li::before {
+  content: "";
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.5rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: 2px;
+}
+
+/* Saving */
+
+.save-bar {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 0.75rem max(1rem, (100% - 72rem) / 2);
+  background: var(--sheet);
+  border-top: 3px solid var(--table);
+}
+
+.save-bar ul,
+dialog ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.save-bar .error {
+  max-width: 44rem;
+}
+
+dialog {
+  width: min(34rem, 100% - 2rem);
+  padding: 1.5rem;
+  border: 0;
+  border-top: 6px solid var(--table);
+  color: var(--ink);
+  background: var(--sheet);
+}
+
+dialog::backdrop {
+  background: #15212c99;
+}
+
+dialog h2 {
+  margin-bottom: 0.75rem;
+}
+
+dialog p,
+dialog ol {
+  margin-block: 0.75rem;
+}
+
+dialog label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+dialog .actions {
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+  flex-wrap: wrap;
+}
+
+#token-remove {
+  margin-right: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 52rem) {
+  .plan {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tt-table {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .net {
+    height: 12px;
+    border-inline: 0;
+    border-block: 2px solid var(--table-line);
+  }
+
+  .half {
+    min-height: 0;
+    padding: 0.625rem;
+  }
+
+  .calendar {
+    border-spacing: 2px;
+  }
+
+  .calendar td {
+    height: 3.5rem;
+  }
+
+  .calendar button {
+    flex-direction: column;
+    justify-content: center;
+    padding: 0.125rem;
+    line-height: 1.1;
+  }
+
+  .ball {
+    min-width: 1.625rem;
+    height: 1.625rem;
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 30rem) {
+  .day-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

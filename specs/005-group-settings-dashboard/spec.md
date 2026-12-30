@@ -239,6 +239,9 @@ Low-stakes defaults, each reversible with a small edit and no migration:
 - 2026-12-29 A current-month send leaves out dates already past (provisional -
   default adopted, revisit on review; isolated filter, scheduled runs unaffected).
 
+- 2026-12-30 The same token also covers `tt-poll-votes`: a fine-grained token has one set
+  of permissions for all its repositories, and one token is simpler than two (R33).
+
 ## Acceptance criteria
 
 - [x] AC1 (R1, R2): Given the committed settings file, then it validates and
@@ -282,33 +285,33 @@ Low-stakes defaults, each reversible with a small edit and no migration:
   logged and sent nothing.
 - [x] AC17 (R24): Given a manual dispatch before a group's send day, then it
   previews by default; and `--slots` is rejected as an unknown flag.
-- [ ] AC18 (R25-R27): Given the dashboard without a token, then groups, next send
+- [x] AC18 (R25-R27): Given the dashboard without a token, then groups, next send
   date, delivery status and a preview are shown, and the preview equals the CLI
   preview for the same settings, month and holiday data.
-- [ ] AC19 (R28): Given a third slot on a monthly weekday, then Save is disabled
+- [x] AC19 (R28): Given a third slot on a monthly weekday, then Save is disabled
   and the reason shown; removing it enables Save.
-- [ ] AC20 (R29): Given the page and the job, then both import the same modules,
+- [x] AC20 (R29): Given the page and the job, then both import the same modules,
   and `dependencies` in package.json is empty.
-- [ ] AC21 (R30): Given a confirmed save, then exactly one commit changing only
+- [x] AC21 (R30): Given a confirmed save, then exactly one commit changing only
   the settings file is requested; given a stale version, nothing is overwritten
   and the edits remain on screen.
-- [ ] AC22 (R31): Given a settled group, or an unsettled group past its send day,
+- [x] AC22 (R31): Given a settled group, or an unsettled group past its send day,
   then the matching notice appears before saving.
-- [ ] AC23 (R32, R34): Given a mocked save, then the token appears only in the
+- [x] AC23 (R32, R34): Given a mocked save, then the token appears only in the
   request header to `api.github.com`, is gone after removal, the policy blocks
   other origins, and a venue containing HTML is shown as text.
-- [ ] AC24 (R33, R35): Given the documentation, when reviewed, then it covers
+- [x] AC24 (R33, R35): Given the documentation, when reviewed, then it covers
   every listed topic (verified by review).
-- [ ] AC25 (R36, R39): Given an unsettled group and month, when send is used, then
+- [x] AC25 (R36, R39): Given an unsettled group and month, when send is used, then
   one dispatch is requested with that group, that month, preview off, force off.
 - [x] AC26 (R37): Given today is 2027-03-15 in Singapore, then March 2027 is
   selectable and February is not, and the job refuses to prepare February.
-- [ ] AC27 (R38): Given a settled pair, then the prompt appears; Cancel requests
+- [x] AC27 (R38): Given a settled pair, then the prompt appears; Cancel requests
   nothing and Yes requests one dispatch with force on. Given the pair became
   settled after the page loaded, the prompt still appears.
 - [x] AC28 (R39): Given a group delivered in monthly style and now weekly, when an
   un-forced, un-narrowed manual run executes, then it sends nothing.
-- [ ] AC29 (R40, R41): Given unsaved edits or no token, then send is disabled with
+- [x] AC29 (R40, R41): Given unsaved edits or no token, then send is disabled with
   a reason; given a rejected dispatch, the error is shown and nothing is reported
   as sent.
 - [x] AC30 (R42): Given today is 2027-03-15, when March 2027 is built, then no

@@ -1,6 +1,7 @@
 import type { YearMonth } from '../site/rules/clock.js';
 import { monthKey, resolveTargetMonth, singaporeDate } from '../site/rules/clock.js';
 import { formatMonthLabel } from '../site/rules/format.js';
+import { coversYear, holidaysInMonth } from '../site/rules/holidays.js';
 import type { Item } from '../site/rules/polls.js';
 import { buildGroupPolls } from '../site/rules/polls.js';
 import { isDue, isSettled } from '../site/rules/schedule.js';
@@ -15,7 +16,7 @@ import {
   saveDeliveryRecord,
 } from './delivery.ts';
 import type { HolidayResult, HolidayRow } from './holidays.ts';
-import { coversYear, holidaysInMonth, resolveHolidays } from './holidays.ts';
+import { resolveHolidays } from './holidays.ts';
 import type { Outbox } from './outbox.ts';
 import { loadOutbox, saveOutbox } from './outbox.ts';
 import { registerPoll } from './registrations.ts';

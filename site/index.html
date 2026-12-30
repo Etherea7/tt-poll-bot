@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <title>TT polls</title>
+    <link rel="icon" href="./favicon.svg" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <h1>TT polls</h1>
+      <button type="button" id="token-button" class="quiet">Add GitHub token</button>
+    </header>
+
+    <noscript><p class="banner">This page needs JavaScript to load your groups.</p></noscript>
+    <div id="banner" class="banner" role="alert" hidden></div>
+
+    <main id="main" hidden>
+      <nav class="groups" aria-label="Groups">
+        <div id="groups"></div>
+        <button type="button" id="add-group" class="quiet">Add group</button>
+      </nav>
+      <p id="summary" class="summary"></p>
+
+      <section aria-labelledby="attendance-title">
+        <div class="section-head">
+          <h2 id="attendance-title">Who can come</h2>
+          <div class="month-nav">
+            <button type="button" id="month-back" class="quiet" aria-label="Previous month">‹</button>
+            <span id="attendance-month" aria-live="polite"></span>
+            <button type="button" id="month-forward" class="quiet" aria-label="Next month">›</button>
+          </div>
+        </div>
+        <div class="tt-table">
+          <div id="calendar" class="half"></div>
+          <div class="net" aria-hidden="true"></div>
+          <div id="day" class="half" aria-live="polite"></div>
+        </div>
+        <div id="attendance-notes" class="notes"></div>
+      </section>
+
+      <div class="plan">
+        <section aria-labelledby="settings-title">
+          <div class="section-head">
+            <h2 id="settings-title">Settings</h2>
+            <button type="button" id="remove-group" class="quiet danger">Remove group</button>
+          </div>
+          <div id="settings"></div>
+        </section>
+
+        <section aria-labelledby="polls-title">
+          <div class="section-head">
+            <h2 id="polls-title">Polls</h2>
+            <label class="inline">Month <select id="plan-month"></select></label>
+          </div>
+          <p id="polls-status" class="hint"></p>
+          <div class="send">
+            <button type="button" id="send" class="send-button"></button>
+            <p id="send-status" class="hint" role="status"></p>
+          </div>
+          <div id="polls"></div>
+        </section>
+      </div>
+    </main>
+
+    <div id="save-bar" class="save-bar" hidden>
+      <div id="save-status" role="status"></div>
+      <div class="actions">
+        <button type="button" id="discard" class="quiet">Discard changes</button>
+        <button type="button" id="review" class="primary">Review and save</button>
+      </div>
+    </div>
+
+    <dialog id="save-dialog" aria-labelledby="save-title">
+      <h2 id="save-title">Save these changes?</h2>
+      <ul id="save-changes"></ul>
+      <div id="save-notices"></div>
+      <p id="save-error" class="error" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="quiet" data-close>Cancel</button>
+        <button type="button" id="save-confirm" class="primary">Save changes</button>
+      </div>
+    </dialog>
+
+    <dialog id="resend-dialog" aria-labelledby="resend-title">
+      <h2 id="resend-title">Send again?</h2>
+      <p id="resend-text"></p>
+      <div class="actions">
+        <button type="button" class="quiet" data-close>Cancel</button>
+        <button type="button" id="resend-confirm" class="send-button">Yes, send again</button>
+      </div>
+    </dialog>
+
+    <dialog id="group-dialog" aria-labelledby="group-title">
+      <form id="group-form" method="dialog">
+        <h2 id="group-title">Add a group</h2>
+        <label>Name <input id="group-name" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
+        <p class="hint">
+          Lowercase letters, digits and hyphens. Use the same name in the
+          <code>TELEGRAM_DESTINATIONS</code> variable on GitHub, together with the group’s chat ID.
+          Until both exist, the group is sent nothing.
+        </p>
+        <p id="group-error" class="error" role="alert"></p>
+        <div class="actions">
+          <button type="button" class="quiet" data-close>Cancel</button>
+          <button type="submit" class="primary">Add group</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="token-dialog" aria-labelledby="token-title">
+      <form id="token-form" method="dialog">
+        <h2 id="token-title">GitHub token</h2>
+        <p>You need a token to see who voted, save settings and send polls.</p>
+        <ol>
+          <li>
+            <a
+              href="https://github.com/settings/personal-access-tokens/new"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Create a fine-grained token</a
+            >
+            with an expiry date.
+          </li>
+          <li>Give it access to only <code>tt-poll-bot</code> and <code>tt-poll-votes</code>.</li>
+          <li>Set Contents and Actions to read and write. Leave everything else off.</li>
+        </ol>
+        <label
+          >Token
+          <input id="token-input" type="password" autocomplete="off" spellcheck="false" />
+        </label>
+        <p class="hint">
+          It stays in this browser and is sent only to GitHub. Anyone who has it can post to your
+          groups, so don’t use a shared computer.
+        </p>
+        <p id="token-error" class="error" role="alert"></p>
+        <div class="actions">
+          <button type="button" id="token-remove" class="quiet danger">Remove token</button>
+          <button type="button" class="quiet" data-close>Cancel</button>
+          <button type="submit" class="primary">Save token</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

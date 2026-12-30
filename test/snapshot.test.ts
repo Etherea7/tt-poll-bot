@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { coversYear } from '../src/holidays.ts';
+import { coversYear } from '../site/rules/holidays.js';
 import {
   addMonths,
   checkCoverage,

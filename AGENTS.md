@@ -141,6 +141,10 @@ typechecker only and is configured `noEmit`; it must never produce output.
   `getUpdates`; a second one gets HTTP 409.
 - `state/registrations.json` maps sent poll and option IDs to sessions. Match votes on
   persistent option IDs, never on positions.
+- **`site/` is the dashboard**, published to GitHub Pages as it is. Build elements with
+  `h()` in `site/app.js`, never from HTML strings: settings and Telegram names are
+  untrusted. No third-party resources; the page's CSP allows only `api.github.com`.
+- `settings/` and `state/` are written by programs, so Biome ignores them.
 - The repository is **public**. Nothing personal may be committed or logged here.
 - Prefer pure functions with no I/O for calendar and poll-building logic; keep
   `fetch` confined to the holiday source and the Telegram client so the rest

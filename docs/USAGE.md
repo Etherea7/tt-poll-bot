@@ -78,6 +78,29 @@ A group needs both a chat ID in `TELEGRAM_DESTINATIONS` and an entry here. A cha
 without settings is logged and sent nothing. Settings without a chat ID fail the
 run once that group is due, while other groups are still sent.
 
+## Dashboard
+
+`site/` is published unchanged to <https://etherea7.github.io/tt-poll-bot/> by `pages.yml`
+on every push to `main` that touches it. Once per repository, set **Settings → Pages →
+Source** to **GitHub Actions**.
+
+- It reads settings, delivery and registration files through the GitHub API when opened.
+  Without a token that is limited to 60 requests an hour; opening the page uses four.
+- Previews and checks use the same modules as the job (`site/rules/`).
+- Saving commits only `settings/groups.json` to `main`, and is refused if the file changed
+  since the page was opened.
+- Sending dispatches **Monthly polls** for one group and month. `force` is set only after
+  the owner confirms a repeat. "Sent" is shown only once `state/delivered.json` says so.
+- A new group also needs its chat ID in `TELEGRAM_DESTINATIONS`.
+
+The token is fine-grained: only `tt-poll-bot` and `tt-poll-votes`, Contents and Actions read
+and write, with an expiry. It is kept in the browser's local storage and sent only to
+`api.github.com`. Every page under `etherea7.github.io` shares that storage, so do not
+publish code you don't trust there. To revoke it, use **Remove token** in the dashboard and
+delete it on GitHub.
+
+To try the page locally, serve `site/` with any static file server.
+
 ## Poll output
 
 Polls are non-anonymous and multi-select, and end with `cmi` so a member who cannot

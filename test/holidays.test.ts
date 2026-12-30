@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  coversYear,
-  fetchLiveHolidays,
-  holidaysInMonth,
-  parseHolidayCsv,
-  resolveHolidays,
-} from '../src/holidays.ts';
+import { coversYear, holidaysInMonth } from '../site/rules/holidays.js';
+import { fetchLiveHolidays, parseHolidayCsv, resolveHolidays } from '../src/holidays.ts';
 
 // Real rows from the MOM consolidated dataset, including the 2022 case where
 // the observed day is a Tuesday rather than the following Monday.

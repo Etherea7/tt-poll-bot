@@ -1,4 +1,5 @@
 import type { YearMonth } from '../site/rules/clock.js';
+import { coversYear, holidaysInMonth } from '../site/rules/holidays.js';
 
 /** One row of the MOM consolidated public-holiday dataset. */
 export interface HolidayRow {
@@ -63,31 +64,6 @@ export function parseHolidayCsv(csv: string): HolidayRow[] {
   }
 
   return rows;
-}
-
-/**
- * Holiday dates within the target month, ascending.
- *
- * Both gazetted rows and rows the dataset marks `(Observed)` are included, and
- * neither is derived: MOM publishes the substitute day directly, and it is not
- * always the following Monday. In 2022 Labour Day fell on Sunday 1 May, Monday
- * 2 May was already Hari Raya Puasa, and the substitute was gazetted for
- * Tuesday 3 May.
- */
-export function holidaysInMonth(
-  rows: readonly HolidayRow[],
-  year: number,
-  month: number,
-): string[] {
-  const prefix = `${year}-${String(month).padStart(2, '0')}`;
-  const dates = rows.filter((row) => row.date.startsWith(prefix)).map((row) => row.date);
-  // Two holidays can share a date; a poll option must not appear twice.
-  return [...new Set(dates)].sort();
-}
-
-/** Whether the rows contain any holiday in the given year. */
-export function coversYear(rows: readonly HolidayRow[], year: number): boolean {
-  return rows.some((row) => row.date.startsWith(`${year}-`));
 }
 
 /**
