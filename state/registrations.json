@@ -1,0 +1,211 @@
+{
+  "6172210631073071911": {
+    "alias": "cf",
+    "month": "2027-01",
+    "kind": "week-2",
+    "options": [
+      {
+        "id": "0",
+        "session": {
+          "date": "2027-01-04",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "1",
+        "session": {
+          "date": "2027-01-05",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "2",
+        "session": {
+          "date": "2027-01-06",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "3",
+        "session": {
+          "date": "2027-01-07",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "4",
+        "session": {
+          "date": "2027-01-08",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "5",
+        "session": null
+      }
+    ]
+  },
+  "6172210631073071912": {
+    "alias": "cf",
+    "month": "2027-01",
+    "kind": "week-3",
+    "options": [
+      {
+        "id": "0",
+        "session": {
+          "date": "2027-01-11",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "1",
+        "session": {
+          "date": "2027-01-12",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "2",
+        "session": {
+          "date": "2027-01-13",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "3",
+        "session": {
+          "date": "2027-01-14",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "4",
+        "session": {
+          "date": "2027-01-15",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "5",
+        "session": null
+      }
+    ]
+  },
+  "6172210631073071913": {
+    "alias": "cf",
+    "month": "2027-01",
+    "kind": "week-4",
+    "options": [
+      {
+        "id": "0",
+        "session": {
+          "date": "2027-01-18",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "1",
+        "session": {
+          "date": "2027-01-19",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "2",
+        "session": {
+          "date": "2027-01-20",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "3",
+        "session": {
+          "date": "2027-01-21",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "4",
+        "session": {
+          "date": "2027-01-22",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "5",
+        "session": null
+      }
+    ]
+  },
+  "6172210631073071914": {
+    "alias": "cf",
+    "month": "2027-01",
+    "kind": "week-5",
+    "options": [
+      {
+        "id": "0",
+        "session": {
+          "date": "2027-01-25",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "1",
+        "session": {
+          "date": "2027-01-26",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "2",
+        "session": {
+          "date": "2027-01-27",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "3",
+        "session": {
+          "date": "2027-01-28",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "4",
+        "session": {
+          "date": "2027-01-29",
+          "slot": "8-10pm"
+        }
+      },
+      {
+        "id": "5",
+        "session": null
+      }
+    ]
+  },
+  "6172210631073071915": {
+    "alias": "cf",
+    "month": "2027-01",
+    "kind": "holidays",
+    "options": [
+      {
+        "id": "0",
+        "session": {
+          "date": "2027-01-01",
+          "slot": "AM"
+        }
+      },
+      {
+        "id": "1",
+        "session": {
+          "date": "2027-01-01",
+          "slot": "PM"
+        }
+      },
+      {
+        "id": "2",
+        "session": null
+      }
+    ]
+  }
+}

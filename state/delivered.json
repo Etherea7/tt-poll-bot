@@ -188,23 +188,23 @@
     },
     "cf": {
       "week-2": {
-        "status": "claimed",
+        "status": "delivered",
         "claimId": "52690793128-1"
       },
       "week-3": {
-        "status": "claimed",
+        "status": "delivered",
         "claimId": "52690793128-1"
       },
       "week-4": {
-        "status": "claimed",
+        "status": "delivered",
         "claimId": "52690793128-1"
       },
       "week-5": {
-        "status": "claimed",
+        "status": "delivered",
         "claimId": "52690793128-1"
       },
       "holidays": {
-        "status": "claimed",
+        "status": "delivered",
         "claimId": "52690793128-1"
       }
     }
